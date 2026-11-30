@@ -5,7 +5,10 @@
 // submission/milestone4/Milestone4_Report.docx.
 // With the argument 5 it renders manuscript_m5.json (build_manuscript_m5.py) into
 // submission/milestone5/Milestone5_Report.docx in an IEEE conference layout (renderIEEE below).
-// Run from the repository root:  node docs/manuscript/render_docx.js [2|3|4|5]
+// With the argument 6 it renders manuscript_m6.json (build_manuscript_m6.py) into
+// submission/milestone6/Final_Manuscript.docx, and with 6s it renders supplement_m6.json into
+// submission/milestone6/Supplement.docx. Both use the IEEE layout, with vector (SVG) figures.
+// Run from the repository root:  node docs/manuscript/render_docx.js [2|3|4|5|6|6s]
 // Needs the 'docx' npm package (npm install docx).
 const fs = require("fs");
 const path = require("path");
@@ -26,8 +29,12 @@ const SETTINGS = {
          footer: "Forecasting trans-boundary smog spikes in Punjab, Milestone 04", title: "Forecasting Trans-Boundary Smog Spikes in Punjab" },
   "5": { json: "manuscript_m5.json", out: path.join(ROOT, "submission", "milestone5", "Milestone5_Report.docx"),
          footer: "Milestone 05", title: "Forecasting Trans-Boundary Smog Spikes in Punjab under Data Drift", style: "ieee" },
+  "6": { json: "manuscript_m6.json", out: path.join(ROOT, "submission", "milestone6", "Final_Manuscript.docx"),
+         title: "Forecasting Trans-Boundary Smog Spikes in Punjab under Data Drift", style: "ieee" },
+  "6s": { json: "supplement_m6.json", out: path.join(ROOT, "submission", "milestone6", "Supplement.docx"),
+          title: "Supplement: Forecasting Trans-Boundary Smog Spikes in Punjab under Data Drift", style: "ieee" },
 }[MILESTONE];
-if (!SETTINGS) throw new Error("milestone must be 2, 3, 4 or 5, got " + MILESTONE);
+if (!SETTINGS) throw new Error("milestone must be 2, 3, 4, 5, 6 or 6s, got " + MILESTONE);
 const model = JSON.parse(fs.readFileSync(path.join(__dirname, SETTINGS.json), "utf8"));
 // Layout follows the team's stream reports (Report_Weather.docx): US Letter, Arial, numbered blue headings
 const FONT = "Arial";
@@ -198,11 +205,11 @@ function write(doc) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// IEEE conference layout (Milestone 5): US Letter, Times New Roman 10 pt, one-column title block,
+// IEEE conference layout (Milestones 5 and 6): US Letter, Times New Roman 10 pt, one-column title block,
 // two-column body (3.5 in columns, 0.25 in gap), one-column appendix on a new page.
 // Blocks: title, authors, affil, abstract{items}, indexterms, section{layout: "two"|"one", newpage},
 // h1 (roman numeral in the text), h2 (letter in the text), p, bullets,
-// table{label, caption, header, rows, widths, note, font}, figure{path, caption, width_in}, ieee_refs{items}.
+// table{label, caption, header, rows, widths, note, font}, figure{path, caption, width_in, svg?, alt?}, ieee_refs{items}.
 // ---------------------------------------------------------------------------------------------
 function renderIEEE(model) {
   const F = "Times New Roman";
@@ -212,6 +219,7 @@ function renderIEEE(model) {
   const COL_W = (FULL_W - GAP) / 2;                    // 5040 DXA = 3.5 in
   const sz = (pt) => Math.round(pt * 2);
   const EM_DASH = "—";
+  const FINAL = MILESTONE.startsWith("6");             // small layout fixes that must not change Milestone 5
   const sections = [];
   let current = { layout: "one", newpage: false, children: [] };
   const push = (x) => current.children.push(x);
@@ -231,7 +239,8 @@ function renderIEEE(model) {
       width: { size: widths[i], type: WidthType.DXA },
       verticalAlign: VerticalAlign.CENTER,
       margins: { top: 15, bottom: 15, left: 45, right: 45 },
-      children: [new Paragraph({ spacing: { before: 0, after: 0 }, alignment: (i === 0 || b.align === "left") ? AlignmentType.LEFT : AlignmentType.CENTER,
+      children: [new Paragraph({ ...(FINAL && current.layout === "two" && !isLast ? { keepNext: true } : {}),
+        spacing: { before: 0, after: 0 }, alignment: (i === 0 || b.align === "left") ? AlignmentType.LEFT : AlignmentType.CENTER,
         children: runs(txt, { size, bold: header || undefined, font: F }) })],
     });
     const rows = [new TableRow({ tableHeader: true, children: b.header.map((h, i) => cell(h, i, true, false)) })];
@@ -292,24 +301,31 @@ function renderIEEE(model) {
         push(new Paragraph({ alignment: AlignmentType.CENTER, keepNext: true, spacing: { after: 40 },
           children: runs(b.caption, { size: sz(8), smallCaps: true, font: F }) }));
         push(table(b));
-        push(new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { before: 20, after: 120 },
-          children: b.note ? runs(b.note, { size: sz(7.5), font: F }) : [] }));
+        if (b.note || !FINAL)
+          push(new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { before: 20, after: 120 },
+            children: b.note ? runs(b.note, { size: sz(7.5), font: F }) : [] }));
+        else push(new Paragraph({ spacing: { before: 0, after: 0, line: 120, lineRule: "exact" }, children: [] }));
         break;
       case "figure": {
         const { w, h } = pngSize(b.path);
         const wIn = Math.min(b.width_in, width() / 1440);
         const wpx = Math.round(wIn * 96);
         const hpx = Math.round((wpx * h) / w);
+        // With b.svg the figure is a vector SVG, and the PNG is only the fallback for programs without SVG support
+        const image = b.svg
+          ? { type: "svg", data: fs.readFileSync(b.svg), fallback: { type: "png", data: fs.readFileSync(b.path) },
+              altText: { title: path.basename(b.path, ".png"), description: b.alt, name: path.basename(b.path, ".png") } }
+          : { type: "png", data: fs.readFileSync(b.path),
+              altText: { title: path.basename(b.path), description: b.caption.replace(/\*/g, ""), name: path.basename(b.path) } };
         push(new Paragraph({ alignment: AlignmentType.CENTER, keepNext: true, spacing: { before: 100, after: 20 },
-          children: [new ImageRun({ type: "png", data: fs.readFileSync(b.path), transformation: { width: wpx, height: hpx },
-            altText: { title: path.basename(b.path), description: b.caption.replace(/\*/g, ""), name: path.basename(b.path) } })] }));
+          children: [new ImageRun({ ...image, transformation: { width: wpx, height: hpx } })] }));
         push(new Paragraph({ alignment: AlignmentType.JUSTIFIED, spacing: { after: 120 },
           children: runs(b.caption, { size: sz(8), font: F }) }));
         break;
       }
       case "ieee_refs":
         for (const it of b.items)
-          push(new Paragraph({ numbering: { reference: "ieee-refs", level: 0 }, alignment: AlignmentType.JUSTIFIED,
+          push(new Paragraph({ numbering: { reference: "ieee-refs", level: 0 }, alignment: FINAL ? AlignmentType.LEFT : AlignmentType.JUSTIFIED,
             spacing: { after: 20 }, children: runs(it, { size: sz(8), font: F }) }));
         break;
       default:
@@ -328,7 +344,7 @@ function renderIEEE(model) {
       { reference: "ieee-bullets", levels: [{ level: 0, format: LevelFormat.BULLET, text: "•", alignment: AlignmentType.LEFT,
         style: { paragraph: { indent: { left: 240, hanging: 160 } } } }] },
       { reference: "ieee-refs", levels: [{ level: 0, format: LevelFormat.DECIMAL, text: "[%1]", alignment: AlignmentType.LEFT,
-        style: { paragraph: { indent: { left: 400, hanging: 400 } } } }] },
+        style: { paragraph: { indent: { left: 400, hanging: 400 } }, ...(FINAL ? { run: { size: sz(8), font: F } } : {}) } }] },
     ] },
     sections: sections.map((sec, k) => ({
       properties: {

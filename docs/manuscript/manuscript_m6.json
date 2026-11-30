@@ -1,0 +1,1210 @@
+{
+ "blocks": [
+  {
+   "t": "title",
+   "text": "Forecasting Trans-Boundary Smog Spikes in Punjab under Data Drift: A Leakage-Free, Fairness-Audited Alert Tested on a 2024 Wave"
+  },
+  {
+   "t": "authors",
+   "text": "Munir Tariq, Ismail Nooruddin, Bilal Ayub"
+  },
+  {
+   "t": "affil",
+   "text": "Data Science for Social Good, Habib University, Karachi, Pakistan"
+  },
+  {
+   "t": "abstract",
+   "items": [
+    "Each winter, crop-fire smoke and city emissions collect over Punjab, on both sides of the Pakistan–India border. We built a next-day smog-spike alert for 11 cities and tested whether it stays accurate and fair on a new year of data. We merged CAMS air quality, weather and VIIRS fire detections into 5,665 city-days (August 2022–December 2023). We then added 4,004 city-days from 2024 with the same pipeline. A spike is a day above the city's 90th percentile of a Composite Smog Index. We compared persistence, logistic regression (LR), a decision tree, a random forest and gradient boosting. We used purged, week-grouped cross-validation, and a missed spike cost five false alarms. We audited the alerts by country and city-size tier, and tested reweighing and per-tier thresholds. A sparse LR on today's index margin and temperature matched persistence on ranking (PR-AUC 0.695 against 0.669). It cost less at every cost ratio from 2:1. The ensembles did not improve on it. In 2024 the next-day spike rate rose from 5.4% to 9.1%. Most feature shifts were small, but the relation between stagnation, fires and spikes changed (likelihood-ratio p 0.002). Applied unchanged to September–December 2024, the LR kept a PR-AUC of 0.726. Re-training gave 0.728. The model under-predicted the higher 2024 spike rate, and errors cost more. Under one threshold, the fairness gaps between tiers did not change beyond their uncertainty. We recommend a monitored alert that is re-calibrated each season, audited by city tier and reviewed by people."
+   ]
+  },
+  {
+   "t": "indexterms",
+   "text": "Air pollution, early warning, concept drift, algorithmic fairness, crop-residue burning, Punjab."
+  },
+  {
+   "t": "section",
+   "layout": "two",
+   "newpage": false
+  },
+  {
+   "t": "h1",
+   "text": "I. Introduction"
+  },
+  {
+   "t": "p",
+   "text": "Every October and November, farmers in Indian and Pakistani Punjab burn rice stubble to clear fields for wheat. The smoke joins city emissions under cold, still winter air. Fine-particle levels in Lahore, Faisalabad and the Indian Punjab cities then rise far above the WHO 24-hour guideline of 15 µg/m³ [1]. A Punjab Smog Commission has published action plans for smog episodes [2]. Governments respond with school closures, traffic limits and action against brick kilns [3], [4]. These measures need a warning, and the warning must be right."
+  },
+  {
+   "t": "p",
+   "text": "Three features shape the problem. First, smoke crosses the border, so a city's air depends on fires it does not control. Second, an alert has two errors with unequal costs. A missed spike leaves children, the elderly and outdoor workers exposed. A false alarm closes schools and stops daily-wage work for nothing. Both costs fall on people, and they may fall unevenly across places. Third, the data change from year to year, and an alert tuned on one winter must survive the next."
+  },
+  {
+   "t": "p",
+   "text": "The work serves SDG 3 (targets 3.9 and 3.d: illness from air pollution and early warning). It also serves SDG 11 (target 11.6: urban air quality) and SDG 13 (climate action). The cross-border question also relates to SDG 17."
+  },
+  {
+   "t": "p",
+   "text": "Satellite and transport-model studies link post-monsoon residue fires to winter smog downwind [5], [6], [7]. Machine-learning models of air quality are common [8]. They rarely test whether fire counts add next-day skill beyond today's air quality. They also rarely test whether an alert treats places fairly or survives a new year of data."
+  },
+  {
+   "t": "p",
+   "text": "**Research hypotheses.** Each uses only information known on day *t*:",
+   "noindent": true
+  },
+  {
+   "t": "bullets",
+   "items": [
+    "**H1** Fires in the upwind cone raise the next-day smog index beyond the plain radius count.",
+    "**H2** Stagnation, humidity, no rain and a large day–night temperature range each raise the odds of a spike.",
+    "**H3** The fire effect is stronger on stagnant days.",
+    "**H4** India-origin fires raise the next-day index in Pakistani cities, more near the border.",
+    "**H5** A model with fire and weather features beats persistence and a weather-only model.",
+    "**H6** The learned relation holds on a new year (no concept drift), and the alert keeps its skill and fairness."
+   ]
+  },
+  {
+   "t": "p",
+   "text": "**Contributions.** (i) An audited city-day dataset for 11 cross-border cities, extended to 2024. (ii) A leakage-free comparison of five model families under asymmetric costs. (iii) A geographic fairness audit with mitigation and a Pareto analysis. (iv) Drift, zero-shot and re-training tests, with a second fairness audit. (v) A FATEN-based plan for a living-lab pilot.",
+   "noindent": true
+  },
+  {
+   "t": "h1",
+   "text": "II. Data Curation and Master Dataset Inventory"
+  },
+  {
+   "t": "h2",
+   "text": "A. Sources"
+  },
+  {
+   "t": "p",
+   "text": "The study covers 11 cities: Lahore, Faisalabad, Multan, Rawalpindi, Sialkot, Rahim Yar Khan and Islamabad in Pakistan, and Amritsar, Ferozepur, Ludhiana and Jalandhar in India. Air quality comes from the CAMS global atmospheric composition forecasts [9] on a 0.4° grid, through the Open-Meteo API [10]. These are forecast-based estimates, not a reanalysis. Open-Meteo also supplies the weather. Fire detections come from the VIIRS 375 m product [11] through NASA FIRMS [12]. Air quality and weather are gridded model estimates, not monitor readings. Fig. 1 shows the study area and the pipeline, and Table I lists the streams for both waves."
+  },
+  {
+   "t": "h2",
+   "text": "B. Automated ingestion and schema reconciliation"
+  },
+  {
+   "t": "p",
+   "text": "One module holds the cleaning steps of all three streams and takes the date window as an argument. The 2024 rows get the z-scores, log decisions, index weights and spike thresholds learned on the 2022–23 training rows. Nothing is re-learned, so the label definition stays fixed. Re-learning the frozen parameters on the training rows gave the same values to four decimals. A rebuild of 2022–23 with this code reproduced every earlier table cell inside the modelling window (Supplement Table S2). The only exceptions are the next-day targets of 29–31 December 2023, which now point into 2024 instead of being empty."
+  },
+  {
+   "t": "table",
+   "label": "TABLE I",
+   "caption": "Dataset inventory",
+   "header": [
+    "Stream",
+    "Raw input",
+    "Daily processing"
+   ],
+   "rows": [
+    [
+     "Air quality",
+     "CAMS through Open-Meteo: 11 files, 453,192 hourly rows",
+     "Set negatives to 0, fill gaps ≤ 6 h, keep days with ≥ 18 valid hours, build the index and label"
+    ],
+    [
+     "Weather",
+     "Open-Meteo: 11 files, 433,728 hourly rows",
+     "Daily means, temperature range, rain total, vector-mean wind and stagnation (< 2 km/h)"
+    ],
+    [
+     "Fire",
+     "NASA FIRMS: 6 files, 1,903,628 detections",
+     "Keep vegetation fires of nominal or high confidence in the study box, count by cone, radius and origin"
+    ],
+    [
+     "Master",
+     "5,665 initial + 4,004 new = 9,669 city-days",
+     "Join on city, country and date, add lags and targets within each city: 291 columns"
+    ]
+   ],
+   "widths": [
+    720,
+    1780,
+    2400
+   ],
+   "note": "Initial wave: 4 August 2022–31 December 2023. New wave: 1 January–29 December 2024. The raw files also cover other dates, which are dropped.",
+   "font": 7.5,
+   "align": "left"
+  },
+  {
+   "t": "p",
+   "text": "The reconciliation handled two file formats, three column orders, inconsistent file names, different clocks, an early file end and missing satellite days (Supplement Table S1). Columns are matched by name, never by position. GMT and UTC times shift to UTC+5 before the date is taken. The Ludhiana weather file ends on 29 December 2024, so every stream ends there. VIIRS has no detection anywhere in India or Pakistan on 20 dates of 2024, including 3–5 November in the burning season. We flag these dates but keep the counts at 0, as in 2022–23. A sensitivity run drops the affected rows."
+  },
+  {
+   "t": "h2",
+   "text": "C. Target and predictors"
+  },
+  {
+   "t": "p",
+   "text": "The **Composite Smog Index** is 0.40·z(PM2.5) + 0.12·[z(PM10) + z(NO2) + z(SO2) + z(O3) + z(CO)], with log(1 + x) on skewed pollutants. A **spike** is a day whose index reaches the 90th percentile of that city's training October–March days. The thresholds run from 0.36 to 2.18. The model predicts the spike label of day *t* + 1 from 42 features of day *t*. Three are today's index and its two lags, as margins over the city threshold. Four are upwind fire counts (±45° cone, 300 km, lags 0–3). The rest are 14 weather features and 21 month and city dummies. The **full** set keeps all 42. The **no-fire** set drops the 4 fire columns, and the **weather-only** set also drops the 3 index columns."
+  },
+  {
+   "t": "p",
+   "text": "After dropping rows without a target or with flagged days, the expanded data hold 9,548 modelling rows (5,588 initial, 3,960 new) and 663 next-day spikes. The master has 291 columns."
+  },
+  {
+   "t": "section",
+   "layout": "one",
+   "newpage": false
+  },
+  {
+   "t": "figure",
+   "path": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_1_study_pipeline.png",
+   "svg": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_1_study_pipeline.svg",
+   "alt": "Two panels. Left: map of Punjab with 11 study cities, crop-fire detections in Pakistan and India, the border and an upwind cone east of Lahore. Right: flow chart from air quality, weather and fire sources through schema reconciliation and daily tables to one master table, 42 features and the next-day spike target.",
+   "caption": "Fig. 1. Study area and data pipeline. (a) The 11 cities and the VIIRS vegetation-fire detections of October–November 2023. The cone marks the area upwind of Lahore on 29 October 2023 (±45°, 300 km). Borders: Natural Earth, with dashed lines for disputed or indefinite boundaries. (b) Steps from the raw files to the model inputs. The daily wind of each city also sets its fire cone.",
+   "width_in": 7.1
+  },
+  {
+   "t": "section",
+   "layout": "two",
+   "newpage": false
+  },
+  {
+   "t": "h1",
+   "text": "III. Exploratory Data Analysis and Driver Analysis"
+  },
+  {
+   "t": "p",
+   "text": "**Distribution and correlation** (Fig. 2). Today's index reaches the city threshold on 4.9% of training city-days. Pooled over the cities, next-day smog correlates most with today's index (ρ = 0.82). Upwind fires (0.34) and humidity (0.32) follow. Wind speed has the strongest negative link (−0.38)."
+  },
+  {
+   "t": "p",
+   "text": "**Season.** Spikes cluster in December (26.1% of training city-days) and January (22.9%). October and November have 2.3% and 4.2%, although fires peak then. Fires alone therefore do not explain the spikes."
+  },
+  {
+   "t": "p",
+   "text": "**Fires and weather.** In the training harvest season, fires in the ±45° upwind cone at 300 km correlate with next-day smog. The median Spearman ρ over the Pakistani cities is 0.23. The plain circle gives −0.06 and a downwind placebo cone 0.01. After a stagnant day, 27.3% of next days were spikes (Fig. 2c), against 9.4% otherwise. Humid days gave 22.0% against 8.5%. No rain day was followed by a spike (0 of 72)."
+  },
+  {
+   "t": "p",
+   "text": "**Drivers.** Shuffling the AQ-history columns costs 0.612 of validation PR-AUC for LR, and shuffling the fire columns costs at most 0.003 for any model. The L1-penalised LR keeps two of 42 columns: today's margin (OR 10.92 per SD) and mean temperature (OR 0.70 per SD). Fig. 2d shows the same ranking for all three models: no other group costs more than 0.05. Fires are linked to smog levels (H1), but their counts add little once today's index is known. Table II gives the hypothesis tests."
+  },
+  {
+   "t": "section",
+   "layout": "one",
+   "newpage": false
+  },
+  {
+   "t": "figure",
+   "path": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_2_eda.png",
+   "svg": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_2_eda.svg",
+   "alt": "Four panels: histogram of the index margin, bars of Spearman correlations, spike rates with and without four weather conditions, and permutation importance for three models.",
+   "caption": "Fig. 2. Exploratory analysis and drivers. (a) Today's index minus the city threshold, training rows (August 2022–August 2023). (b) Spearman correlation with the next-day index and (c) city-days followed by a spike, October–December 2022, all cities pooled. (c) has CIs only for days with the condition. (d) Loss in validation PR-AUC when a feature group is shuffled (mean ± 1 SD, 30 repeats). It shows groups with a mean change of at least 0.01 in some model.",
+   "width_in": 7.1
+  },
+  {
+   "t": "section",
+   "layout": "two",
+   "newpage": false
+  },
+  {
+   "t": "table",
+   "label": "TABLE II",
+   "caption": "Hypothesis tests on the training rows",
+   "header": [
+    "",
+    "Evidence",
+    "Verdict"
+   ],
+   "rows": [
+    [
+     "H1",
+     "β (cone) 0.054, p 0.012. With today's index, p 0.002. Placebo β −0.032",
+     "Supported"
+    ],
+    [
+     "H2",
+     "OR stagnant 3.24, humidity 3.95/SD, temp. range 2.22/SD. Rain: Fisher p < 0.001",
+     "Supported"
+    ],
+    [
+     "H3",
+     "β (fire × stagnant) −0.038",
+     "No"
+    ],
+    [
+     "H4",
+     "β (India) 0.001, p 0.481. Pakistan-origin β 0.056",
+     "No"
+    ],
+    [
+     "H5",
+     "LR − persistence ΔPR-AUC 0.026 [−0.020, 0.052]. Cheaper from 2:1",
+     "Partly"
+    ]
+   ],
+   "widths": [
+    300,
+    3700,
+    900
+   ],
+   "note": "H1, H3, H4: OLS of the next-day index, city-clustered SE, one-sided p. H2: Logit on rain-free Sep–Feb days. Fire terms per SD of log(1 + count). H5: validation.",
+   "font": 7.5,
+   "align": "left"
+  },
+  {
+   "t": "h1",
+   "text": "IV. Predictive Modeling and Architecture Evaluation"
+  },
+  {
+   "t": "h2",
+   "text": "A. Leakage-free validation"
+  },
+  {
+   "t": "p",
+   "text": "The outer split is chronological: training 6 August 2022–31 August 2023 (4,246 city-days, 204 spikes), validation 4 September–30 December 2023 (1,298, 89). Inside training we use purged, repeated StratifiedGroupKFold (5 folds × 5 repeats). The group is the calendar week shared by all cities. The purge drops fit rows whose target day is held out, and an embargo drops rows whose index lags contain a held-out day. On the same rows, a random stratified split scores LR at PR-AUC 0.730 against 0.651 for our design, so random splits overstate skill [13]. We rank models by PR-AUC, which suits rare events [14]. Fig. 3 shows the full evaluation design."
+  },
+  {
+   "t": "h2",
+   "text": "B. Models and hyperparameter search"
+  },
+  {
+   "t": "p",
+   "text": "Persistence (\"tomorrow repeats today\") is the benchmark. LR and a decision tree (DT) are the baselines, tuned by grid search. A random forest (RF) [15] and histogram gradient boosting (HGB) [16], [17] are the advanced models, tuned by random search with 60 draws [18]. All searches used the same 25 folds and scikit-learn pipelines [19]. The regressions used statsmodels [20]. HGB early stopping was off, because its random hold-out leaks neighbouring days. The final-model rule was fixed in advance: the highest CV PR-AUC among the full-feature models. Ties within 0.005 go to the simpler model."
+  },
+  {
+   "t": "figure",
+   "path": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_3_design.png",
+   "svg": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_3_design.svg",
+   "alt": "Timeline of the training and test periods of the initial, zero-shot and re-trained models, and a strip of days that shows one purged day before and three embargoed days after a held-out week.",
+   "caption": "Fig. 3. Evaluation design. (a) Training and test periods of settings (1) to (3b), which Section VI defines. (b) Purge and embargo around one held-out week.",
+   "width_in": 3.45
+  },
+  {
+   "t": "table",
+   "label": "TABLE III",
+   "caption": "Validation, Sep–Dec 2023, at the 5:1 thresholds",
+   "header": [
+    "Model",
+    "Acc.",
+    "Prec.",
+    "Rec.",
+    "F1",
+    "ROC",
+    "PR",
+    "Cost",
+    "CV PR"
+   ],
+   "rows": [
+    [
+     "Persistence",
+     "0.955",
+     "0.688",
+     "0.618",
+     "0.651",
+     "0.963",
+     "0.669",
+     "150.2",
+     "0.636"
+    ],
+    [
+     "LR full",
+     "0.920",
+     "0.456",
+     "0.865",
+     "0.597",
+     "0.967",
+     "0.695",
+     "117.1",
+     "0.651"
+    ],
+    [
+     "DT full",
+     "0.936",
+     "0.521",
+     "0.820",
+     "0.638",
+     "0.953",
+     "0.590",
+     "113.3",
+     "0.519"
+    ],
+    [
+     "RF full",
+     "0.934",
+     "0.514",
+     "0.820",
+     "0.632",
+     "0.964",
+     "0.679",
+     "114.8",
+     "0.590"
+    ],
+    [
+     "HGB full",
+     "0.930",
+     "0.493",
+     "0.854",
+     "0.625",
+     "0.963",
+     "0.636",
+     "110.2",
+     "0.565"
+    ]
+   ],
+   "widths": [
+    1020,
+    500,
+    500,
+    480,
+    460,
+    500,
+    460,
+    520,
+    680
+   ],
+   "note": "ROC, PR = ROC-AUC and PR-AUC. Cost = (5·FN + FP) per 1,000 city-days. CV PR = mean PR-AUC over 25 purged folds.",
+   "font": 7.5
+  },
+  {
+   "t": "p",
+   "text": "**The ensembles do not beat LR** (Table III). RF reaches a validation PR-AUC of 0.679 and HGB 0.636, against 0.695 for LR. RF − LR is −0.015 [−0.067, 0.015], and RF wins 1 of 25 CV folds. Both ensembles beat the tree on CV PR-AUC. Under the fixed rule, LR full is the final model. **Accuracy misleads:** never alerting scores 93.1% accuracy. **Persistence is hard to beat on ranking**, but LR catches 22 of the 34 onset days that persistence misses by construction."
+  },
+  {
+   "t": "h2",
+   "text": "C. Asymmetric costs"
+  },
+  {
+   "t": "p",
+   "text": "We weight a missed spike as five false alarms. This is a stated policy assumption, informed by the health burden of air pollution [21]. Each model's threshold minimises 5·FN + FP on its out-of-fold training predictions. At 5:1 LR costs 117.1 per 1,000 city-days, against 150.2 for persistence and 342.8 for never alerting (Fig. 4). LR is cheaper than persistence at 19 of 20 ratios, from 2:1 upwards."
+  },
+  {
+   "t": "figure",
+   "path": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_4_cost_curve.png",
+   "svg": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_4_cost_curve.svg",
+   "alt": "Line chart of validation cost for cost ratios from 1:1 to 20:1. Persistence costs most from 3:1 upwards, and the four models stay close together.",
+   "caption": "Fig. 4. Validation cost by the cost ratio of a missed spike to a false alarm (September–December 2023). Model thresholds are re-chosen on out-of-fold training predictions at each ratio.",
+   "width_in": 3.45
+  },
+  {
+   "t": "h1",
+   "text": "V. Algorithmic Bias, Fairness and Ethics Audit"
+  },
+  {
+   "t": "h2",
+   "text": "A. Sensitive attributes and metrics"
+  },
+  {
+   "t": "p",
+   "text": "Our units are places, so the sensitive attribute is **geography**: country (Pakistan, India) and a city-size tier from census population, a socio-economic proxy. Tier 1 metros have ≥ 3 million people (Lahore, Faisalabad, Rawalpindi). Tier 2 cities have 1–3 million (Multan, Ludhiana, Amritsar, Islamabad). Tier 3 cities have < 1 million (Jalandhar, Sialkot, Rahim Yar Khan, Ferozepur). Pakistani populations come from the 2023 census [22], [23] and Indian populations from the 2011 census [24]. An alert is the positive prediction. We compute the demographic-parity gap in alert rates (ΔDP) and the disparate impact ratio (DIR), with the 80% rule read two-sided (0.8–1.25) [25]. We also compute equal opportunity (ΔTPR), predictive equality (ΔFPR) and the equalized-odds gap (EO), which is the larger of the two [26]. With unequal base rates, these criteria cannot all hold at once [27], [28]."
+  },
+  {
+   "t": "h2",
+   "text": "B. Audit results"
+  },
+  {
+   "t": "table",
+   "label": "TABLE IV",
+   "caption": "Group fairness of the LR alert, Sep–Dec 2023",
+   "header": [
+    "Groups",
+    "Threshold",
+    "ΔDP",
+    "DIR",
+    "ΔTPR",
+    "ΔFPR",
+    "EO"
+   ],
+   "rows": [
+    [
+     "Country",
+     "one",
+     "0.035",
+     "1.30",
+     "0.063",
+     "0.011",
+     "0.063"
+    ],
+    [
+     "Country",
+     "per tier",
+     "0.035",
+     "1.32",
+     "0.084",
+     "0.010",
+     "0.084"
+    ],
+    [
+     "City tier",
+     "one",
+     "0.114",
+     "1.34–2.44",
+     "0.154",
+     "0.049",
+     "0.154"
+    ],
+    [
+     "City tier",
+     "per tier",
+     "0.090",
+     "1.34–2.14",
+     "0.135",
+     "0.025",
+     "0.135"
+    ]
+   ],
+   "widths": [
+    780,
+    780,
+    560,
+    900,
+    620,
+    620,
+    600
+   ],
+   "note": "DIR compares India with Pakistan, and Tiers 2 and 3 with Tier 1. Equality means 0 for each gap and 1 for the DIR. 95% CIs: Supplement Table S7.",
+   "font": 7.5
+  },
+  {
+   "t": "p",
+   "text": "**Error rates are similar across countries:** recall 83.7% in Pakistan and 90.0% in India, false-alarm rates 7.2% and 8.3%. **Small cities bear more false alarms:** 10.5% of clean days in Tier 3 against 5.6% in metros (ΔFPR 0.049 [0.011, 0.126], Table IV)."
+  },
+  {
+   "t": "p",
+   "text": "**Alert rates follow the base rates.** Between tiers, ΔDP is 0.114 [0.034, 0.195], and the DIR of 2.44 fails the 80% rule. But Tier 3 also had 11.0% spike days, against 3.4% in metros. On the out-of-fold training predictions, where base rates are nearly equal, ΔDP is only 0.018. Demographic parity is therefore the wrong target here, and equalized odds fits the problem better."
+  },
+  {
+   "t": "h2",
+   "text": "C. Mitigation and the fairness–accuracy trade-off"
+  },
+  {
+   "t": "p",
+   "text": "Reweighing [29] barely changes the LR alerts, because each city's own threshold equalises the training base rates by design. Per-tier 5:1 thresholds, chosen on out-of-fold predictions, cut the small-city false-alarm rate from 10.5% to 8.1%. They lower the cost from 117.1 to 113.3 per 1,000 city-days, with recall 0.865 → 0.854. Equalized-odds thresholds at ε = 0.05 give the same validation result. On training data, tightening ε trades cost for fairness along a Pareto frontier (Fig. 5). The frontier is flat down to an equalized-odds gap of about 0.02 and then turns steeply up."
+  },
+  {
+   "t": "figure",
+   "path": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_5_pareto.png",
+   "svg": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_5_pareto.svg",
+   "alt": "Scatter plot of cost against the equalized-odds gap for logistic regression and random forest, with a step line for each Pareto frontier.",
+   "caption": "Fig. 5. Fairness–cost trade-off across city tiers (out-of-fold training predictions). Lines join each model's Pareto-efficient rules. Open rings mark two rules that share points with other rules.",
+   "width_in": 3.45
+  },
+  {
+   "t": "h1",
+   "text": "VI. Data Expansion, Drift and Model Re-training"
+  },
+  {
+   "t": "h2",
+   "text": "A. Design"
+  },
+  {
+   "t": "p",
+   "text": "Dataset shift can affect the inputs (covariate shift), the label frequency (prior shift) or the relation between them (concept drift) [30], [31]. We compare the initial wave with 2024. Continuous features get two-sample Kolmogorov–Smirnov (KS) tests [32], and categorical ones get χ² tests. The Population Stability Index (PSI) uses 10 reference-decile bins. P-values get the Benjamini–Hochberg correction [33]. PSI bands follow an industry rule of thumb: < 0.10 stable, 0.10–0.25 moderate, ≥ 0.25 major. These cut-offs lack academic support, and PSI should be read with the sample sizes and bin count [34]. The initial wave holds two Aug–Dec seasons but one Jan–Jul, so we also compare Sep–Dec only (season-matched). A domain classifier tests the joint shift [35]. The concept test is a pooled logit with 2024 × predictor interactions on rain-free Sep–Feb days, with city fixed effects."
+  },
+  {
+   "t": "p",
+   "text": "**Evaluation settings** (Fig. 3a). (1) The saved initial model on its own validation season, Sep–Dec 2023. (2) The same model and thresholds on 2024 without re-training (zero-shot): (2a) all of 2024 and (2b) Sep–Dec 2024. (3) Models re-trained on 8,272 rows from 2022-08 to 2024-08 with the same CV and search: (3a) on the held-out Sep–Dec 2024 season (1,276 city-days, 180 spikes) and (3b) purged CV over the whole combined dataset."
+  },
+  {
+   "t": "h2",
+   "text": "B. Covariate shift"
+  },
+  {
+   "t": "p",
+   "text": "With thousands of rows per wave, 17 of 20 features differ significantly in the season-matched comparison (q < 0.05). Most shifts are small (Fig. 6 and Supplement Table S4). The largest season-matched PSI is 0.40, for all fires within 300 km (KS distance 0.140, q < 0.001). Four more features reach the moderate band. The mean count of these fires fell from 307.5 to 171.4 per city-day. India-origin upwind fires fell from 56.8 to 25.1, but Pakistan-origin ones rose from 28.9 to 38.3. Stagnant days rose from 11.8% to 18.3% (χ² 29.6, q < 0.001). Mean PM2.5 rose from 65.8 to 75.3 µg/m³. The domain classifier separates the waves weakly over the whole wave (ROC-AUC 0.530) and moderately within Sep–Dec (0.644)."
+  },
+  {
+   "t": "figure",
+   "path": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_6_psi.png",
+   "svg": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_6_psi.svg",
+   "alt": "Dot plot of the Population Stability Index of ten features, for September to December only and for the whole wave, with reference lines at 0.10 and 0.25.",
+   "caption": "Fig. 6. Population Stability Index between the initial wave and 2024, for the ten features with the largest September–December value.",
+   "width_in": 3.45
+  },
+  {
+   "t": "h2",
+   "text": "C. Label shift and concept drift"
+  },
+  {
+   "t": "p",
+   "text": "**The label shifted most.** With frozen thresholds, the next-day spike rate rose from 5.4% to 9.1% overall and from 8.1% to 14.1% in Sep–Dec (Fig. 7a). November alone went from 4.5% to 27.6% of city-days, the month of the November 2024 school closures [3]. Every tier saw more spikes: Tier 3 went from 10.5% to 18.8% in Sep–Dec."
+  },
+  {
+   "t": "figure",
+   "path": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_7_label_calibration.png",
+   "svg": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_7_label_calibration.svg",
+   "alt": "Two panels. Top: monthly spike rates for the initial wave and 2024, with November rising from 4.5 to 27.6 percent. Bottom: observed and predicted spike rates by month, with predictions below the observed peaks.",
+   "caption": "Fig. 7. Label shift and calibration with the frozen 2022–23 thresholds. (a) City-days followed by a spike, by calendar month. November is labelled. (b) Observed rate and mean predicted probability by month. All predictions are out of sample: out-of-fold until August 2023, then validation, then zero-shot.",
+   "width_in": 3.45
+  },
+  {
+   "t": "p",
+   "text": "**The relation changed as well.** Adding the 2024 interactions improves the pooled logit (likelihood-ratio χ² 22.7, 7 df, p 0.002, n = 4,630, 650 spikes). The city-cluster Wald test agrees (p < 0.001). The terms that changed are stagnant air (ratio of odds ratios 0.43 [0.25, 0.73]), upwind fires (log) (ratio of odds ratios 1.51 [1.21, 1.88]). Today's margin stays the strongest predictor in both waves (OR 20.8 per SD before, 15.7 in 2024). The 2024 intercept shift has a ratio of 2.78, so spikes became likelier at the same predictor values."
+  },
+  {
+   "t": "p",
+   "text": "**Calibration decays.** The frozen LR predicted a mean spike probability of 0.102 for Sep–Dec 2024, while 0.141 of city-days were followed by a spike. For Sep–Dec 2023 the figures were 0.056 and 0.069. The Brier score rose from 0.037 to 0.069 (Fig. 7b)."
+  },
+  {
+   "t": "h2",
+   "text": "D. Zero-shot generalization and re-training"
+  },
+  {
+   "t": "table",
+   "label": "TABLE V",
+   "caption": "Three-way performance audit at the 5:1 thresholds",
+   "header": [
+    "",
+    "Model",
+    "Acc.",
+    "Prec.",
+    "Rec.",
+    "F1",
+    "ROC",
+    "PR",
+    "Cost"
+   ],
+   "rows": [
+    [
+     "(1)",
+     "Persistence",
+     "0.955",
+     "0.688",
+     "0.618",
+     "0.651",
+     "0.963",
+     "0.669",
+     "150"
+    ],
+    [
+     "(1)",
+     "LR full",
+     "0.920",
+     "0.456",
+     "0.865",
+     "0.597",
+     "0.967",
+     "0.695",
+     "117"
+    ],
+    [
+     "(1)",
+     "DT full",
+     "0.936",
+     "0.521",
+     "0.820",
+     "0.638",
+     "0.953",
+     "0.590",
+     "113"
+    ],
+    [
+     "(1)",
+     "RF full",
+     "0.934",
+     "0.514",
+     "0.820",
+     "0.632",
+     "0.964",
+     "0.679",
+     "115"
+    ],
+    [
+     "(1)",
+     "HGB full",
+     "0.930",
+     "0.493",
+     "0.854",
+     "0.625",
+     "0.963",
+     "0.636",
+     "110"
+    ],
+    [
+     "(2b)",
+     "Persistence",
+     "0.919",
+     "0.715",
+     "0.711",
+     "0.713",
+     "0.947",
+     "0.730",
+     "244"
+    ],
+    [
+     "(2b)",
+     "LR full",
+     "0.895",
+     "0.584",
+     "0.889",
+     "0.705",
+     "0.946",
+     "0.726",
+     "168"
+    ],
+    [
+     "(2b)",
+     "DT full",
+     "0.907",
+     "0.624",
+     "0.867",
+     "0.726",
+     "0.939",
+     "0.665",
+     "168"
+    ],
+    [
+     "(2b)",
+     "RF full",
+     "0.904",
+     "0.613",
+     "0.861",
+     "0.716",
+     "0.949",
+     "0.732",
+     "175"
+    ],
+    [
+     "(2b)",
+     "HGB full",
+     "0.895",
+     "0.587",
+     "0.861",
+     "0.698",
+     "0.938",
+     "0.681",
+     "183"
+    ],
+    [
+     "(3a)",
+     "Persistence",
+     "0.919",
+     "0.715",
+     "0.711",
+     "0.713",
+     "0.947",
+     "0.730",
+     "244"
+    ],
+    [
+     "(3a)",
+     "LR full",
+     "0.902",
+     "0.605",
+     "0.878",
+     "0.717",
+     "0.946",
+     "0.728",
+     "167"
+    ],
+    [
+     "(3a)",
+     "DT full",
+     "0.886",
+     "0.561",
+     "0.889",
+     "0.688",
+     "0.941",
+     "0.681",
+     "176"
+    ],
+    [
+     "(3a)",
+     "RF full",
+     "0.907",
+     "0.622",
+     "0.867",
+     "0.724",
+     "0.945",
+     "0.727",
+     "168"
+    ],
+    [
+     "(3a)",
+     "HGB full",
+     "0.892",
+     "0.574",
+     "0.906",
+     "0.703",
+     "0.945",
+     "0.729",
+     "161"
+    ],
+    [
+     "(3b)",
+     "Persistence",
+     "0.956",
+     "0.685",
+     "0.686",
+     "0.685",
+     "0.973",
+     "0.729",
+     "131"
+    ],
+    [
+     "(3b)",
+     "LR full",
+     "0.928",
+     "0.496",
+     "0.915",
+     "0.641",
+     "0.972",
+     "0.727",
+     "96"
+    ],
+    [
+     "(3b)",
+     "DT full",
+     "0.935",
+     "0.525",
+     "0.882",
+     "0.656",
+     "0.963",
+     "0.663",
+     "97"
+    ],
+    [
+     "(3b)",
+     "RF full",
+     "0.935",
+     "0.523",
+     "0.890",
+     "0.657",
+     "0.972",
+     "0.722",
+     "96"
+    ],
+    [
+     "(3b)",
+     "HGB full",
+     "0.925",
+     "0.486",
+     "0.907",
+     "0.631",
+     "0.972",
+     "0.720",
+     "100"
+    ]
+   ],
+   "widths": [
+    330,
+    1000,
+    500,
+    500,
+    500,
+    480,
+    500,
+    480,
+    500
+   ],
+   "note": "Settings as in Fig. 3(a). (3b) is the mean over 25 purged folds. Cost per 1,000 city-days. Supplement Table S5 has the CIs and setting (2a).",
+   "font": 7
+  },
+  {
+   "t": "p",
+   "text": "**The ranking skill held** (Table V, Fig. 8). Zero-shot on Sep–Dec 2024, LR full reached PR-AUC 0.726 [0.565, 0.798], against 0.695 on its own validation season, and ROC-AUC fell from 0.967 to 0.946. Precision and F1 rose with the higher spike rate. **The cost of errors grew** from 117.1 to 167.7 per 1,000 city-days: 20 missed spikes and 114 false alarms on 1,276 city-days. Persistence cost 243.7, so the model still saved 76.0 per 1,000 city-days."
+  },
+  {
+   "t": "p",
+   "text": "**Re-training did not raise the ranking skill of the final model.** Re-tuned on the combined data, the fixed rule again chose LR full, with best ensemble RF full. The paired test-season difference re-trained − zero-shot for LR is 0.002 [−0.002, 0.007] in PR-AUC and −0.8 [−12.3, 11.6] in cost. For HGB it is 0.048 [0.003, 0.089], the only interval that excludes 0, and for RF −0.006 [−0.047, 0.033]. Re-trained, RF − LR is −0.001 [−0.090, 0.035] and HGB − LR 0.001 [−0.040, 0.022]. The CV PR-AUC of LR rose from 0.651 to 0.738 with more training winters. Fires still added no skill to LR (LR full ≡ LR no-fire), and AQ history still did: LR no-fire − LR weather-only 0.251 [0.098, 0.417]."
+  },
+  {
+   "t": "p",
+   "text": "**Sensitivity.** Dropping the 110 test rows that read a VIIRS gap day moves the re-trained LR PR-AUC from 0.728 to 0.730. Re-learning the spike thresholds on the expanded training rows changes them by −0.19 to 0.22. The test spike rate falls to 11.8%, with a PR-AUC of 0.611 for LR and 0.614 for persistence. A moving threshold would hide part of the 2024 deterioration, so we keep the frozen label as the headline."
+  },
+  {
+   "t": "figure",
+   "path": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_8_three_way.png",
+   "svg": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_8_three_way.svg",
+   "alt": "PR-AUC of persistence, logistic regression, random forest and gradient boosting in four evaluation settings. The intervals overlap within every setting.",
+   "caption": "Fig. 8. PR-AUC by evaluation setting. Bars show 95% week-block bootstrap CIs, except in (3b), where they show ±1 SD over the 25 CV folds.",
+   "width_in": 3.45
+  },
+  {
+   "t": "h2",
+   "text": "E. Fairness shift"
+  },
+  {
+   "t": "table",
+   "label": "TABLE VI",
+   "caption": "Fairness between city tiers before and after the data expansion",
+   "header": [
+    "",
+    "Threshold",
+    "ΔDP",
+    "DIR",
+    "ΔTPR",
+    "ΔFPR",
+    "EO",
+    "EO country"
+   ],
+   "rows": [
+    [
+     "(1)",
+     "one",
+     "0.114",
+     "1.34–2.44",
+     "0.154",
+     "0.049",
+     "0.154",
+     "0.063"
+    ],
+    [
+     "(1)",
+     "per tier",
+     "0.090",
+     "1.34–2.14",
+     "0.135",
+     "0.025",
+     "0.135",
+     "0.084"
+    ],
+    [
+     "(2b)",
+     "one",
+     "0.090",
+     "1.25–1.54",
+     "0.079",
+     "0.022",
+     "0.079",
+     "0.081"
+    ],
+    [
+     "(2b)",
+     "per tier",
+     "0.078",
+     "1.28–1.47",
+     "0.079",
+     "0.015",
+     "0.079",
+     "0.090"
+    ],
+    [
+     "(3a)",
+     "one",
+     "0.093",
+     "1.28–1.60",
+     "0.062",
+     "0.026",
+     "0.062",
+     "0.100"
+    ],
+    [
+     "(3a)",
+     "per tier",
+     "0.090",
+     "1.26–1.58",
+     "0.045",
+     "0.024",
+     "0.045",
+     "0.087"
+    ]
+   ],
+   "widths": [
+    430,
+    760,
+    520,
+    860,
+    560,
+    560,
+    540,
+    700
+   ],
+   "note": "The last column compares countries, and the others compare city tiers. Terms as in the Section V table. 95% CIs: Supplement Table S7.",
+   "font": 7.5
+  },
+  {
+   "t": "p",
+   "text": "**Under one threshold, the tier gaps did not widen beyond their uncertainty** (Table VI, Fig. 9). Zero-shot, the false-alarm rate rose in every tier: metros 5.6% → 9.2%, small cities 10.5% → 11.4%. The predictive-equality gap moved from 0.049 to 0.022 [0.004, 0.061]. Re-training moved it to 0.026 [0.007, 0.064], a paired change of 0.005 [−0.011, 0.020]. The tier DIR still fails the 80% rule, but it follows the base rates: Tier 3 had 18.8% spike days in Sep–Dec 2024 against 9.8% in metros. Between countries the equalized-odds gap stayed at 0.081 zero-shot and 0.100 re-trained."
+  },
+  {
+   "t": "p",
+   "text": "**The per-tier thresholds lose their small-city adjustment.** The initial ones ranged from 0.128 to 0.160, with the highest for Tier 3. Re-chosen on the combined data, they nearly converge (0.174 to 0.180). With per-tier thresholds, the re-trained alert widens the tier ΔDP by 0.013 [0.002, 0.028] over the initial alert, and the DIR by 0.110 [0.018, 0.301]. The other per-tier changes are within their uncertainty. **H6 is partly supported.** The ranking skill held, and the one-threshold fairness gaps did not change beyond their uncertainty. But the learned relation changed, and calibration slipped."
+  },
+  {
+   "t": "p",
+   "text": "**Exposure.** Weighting by census population, the 180 spike days of Sep–Dec 2024 add up to 295 million person-days. The zero-shot alert missed 10.6% of them. The three Pakistani metros hold 58% of the missed person-days, since one missed day there affects millions."
+  },
+  {
+   "t": "figure",
+   "path": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_9_fairness_tiers.png",
+   "svg": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_9_fairness_tiers.svg",
+   "alt": "Recall and false-alarm rate with confidence intervals for three city-size tiers in four settings. The intervals overlap between settings within every tier.",
+   "caption": "Fig. 9. (a) Recall and (b) false-alarm rate by city tier, with 95% week-block bootstrap CIs. Each test covers September–December. All settings use one threshold unless marked per-tier.",
+   "width_in": 3.45
+  },
+  {
+   "t": "h1",
+   "text": "VII. Policy Recommendations"
+  },
+  {
+   "t": "h2",
+   "text": "A. FATEN governance"
+  },
+  {
+   "t": "p",
+   "text": "Table VII reviews the alert against the FATEN principles: fairness, autonomy, trust, equity and non-maleficence."
+  },
+  {
+   "t": "table",
+   "label": "TABLE VII",
+   "caption": "The alert against the FATEN principles after the 2024 test",
+   "header": [
+    "",
+    "Evidence",
+    "Safeguard"
+   ],
+   "rows": [
+    [
+     "Fairness",
+     "Similar error rates by country. Tier ΔFPR 0.022 zero-shot. Re-chosen per-tier thresholds widen the alert-rate gap.",
+     "Re-audit each season. Check new tier thresholds on held-out weeks."
+    ],
+    [
+     "Autonomy",
+     "The model advises. Officials set the cost ratio and the threshold.",
+     "An official decides on closures and logs overrides."
+    ],
+    [
+     "Trust",
+     "Two readable inputs. Ranking skill held in 2024 (PR-AUC 0.726), but calibration slipped.",
+     "Publish alerts, errors and monthly drift scores."
+    ],
+    [
+     "Equity",
+     "Small cities have more false alarms. Metros have most missed person-days.",
+     "Add support to each alert, and low-cost sensors in Tier 3."
+    ],
+    [
+     "Non-maleficence",
+     "20 spikes missed in Sep–Dec 2024. The frozen model under-predicted the spike rate.",
+     "Keep existing advisories, and re-calibrate each season."
+    ]
+   ],
+   "widths": [
+    900,
+    2250,
+    1750
+   ],
+   "note": null,
+   "font": 7.5,
+   "align": "left"
+  },
+  {
+   "t": "h2",
+   "text": "B. Living-lab pilot and failure modes"
+  },
+  {
+   "t": "p",
+   "text": "A living lab tests an innovation with its users in a real setting [36]. We propose a one-season pilot with the Environment Protection Department of Punjab in two cities per tier. Fig. 10 shows the proposed loop. Each evening, the model would issue an advisory. Officials would record their own decision, and the team would log the outcome."
+  },
+  {
+   "t": "p",
+   "text": "The 2024 test revealed four failure modes, each with a safeguard:"
+  },
+  {
+   "t": "bullets",
+   "items": [
+    "**Prior shift:** a worse winter raises the spike rate and the cost. Re-calibrate the intercept on the latest weeks and track observed against predicted rates monthly.",
+    "**Concept drift:** the stagnation and fire effects changed. Run the PSI, domain and interaction tests before each season, with fixed alarm levels.",
+    "**Satellite gaps:** VIIRS missed 3–5 November 2024. Flag fire inputs as missing, never as zero, and fall back to the no-fire model.",
+    "**Threshold transfer:** tier thresholds re-chosen on new data lost the small-city adjustment and raised the tier DIR. Validate any new threshold on held-out weeks before use."
+   ]
+  },
+  {
+   "t": "figure",
+   "path": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_10_living_lab.png",
+   "svg": "C:\\Users\\Bilel\\Documents\\Fall_2026\\DSFSG\\project\\Smog-Analysis-DSSG\\figures\\fig_m06_paper_10_living_lab.svg",
+   "alt": "Seven-step loop: drift check, re-calibration and hold-out test before each season, then a city advisory, an official's decision and a log of the outcome each evening, and a monthly board review.",
+   "caption": "Fig. 10. Proposed living-lab loop. It has not been tested yet.",
+   "width_in": 3.45
+  },
+  {
+   "t": "p",
+   "text": "Each month, a board with officials from all three tiers, a public-health expert and a community representative would review fairness, drift and every missed spike. This guards against digital marginalisation of small cities."
+  },
+  {
+   "t": "h2",
+   "text": "C. Recommendations for stakeholders"
+  },
+  {
+   "t": "bullets",
+   "items": [
+    "**Environment agencies:** issue a next-day advisory for each city from today's index margin and temperature. This alert cost less than persistence in 2024. Keep closures an official's decision.",
+    "**Alert operators:** re-calibrate and re-audit before every winter. Re-training did not raise skill, but it keeps the thresholds current.",
+    "**Hospitals and schools:** use the one-day notice to plan staff and protect children, and expect some false alarms.",
+    "**Agriculture departments:** treat fire control as source reduction. Fire counts added no skill to the final model.",
+    "**Regulators in both countries:** share one alert method. Error rates are similar in both countries, and India's GRAP already acts on daily levels [37]."
+   ]
+  },
+  {
+   "t": "h2",
+   "text": "D. Limitations"
+  },
+  {
+   "t": "p",
+   "text": "CAMS forecast-based estimates on a coarse grid stand in for monitors, and Islamabad and Rawalpindi share one series. The models use observed, not forecast, weather. The tiers rest on population only, with a 2011 census for India. Each test season has about 18 weeks, so the CIs are wide. Exposure uses census population per city, not a 1 km population grid. The alert does not replace transport models that attribute smog to its sources."
+  },
+  {
+   "t": "h2",
+   "text": "E. Conclusion"
+  },
+  {
+   "t": "p",
+   "text": "A transparent two-input alert forecast next-day smog spikes in 11 cross-border cities and kept its ranking skill on an unseen 2024 season (PR-AUC 0.726). The 2024 wave brought more spikes and changed how stagnation and fires relate to them. The alert under-predicted risk, and its errors cost more. Re-training did not improve its ranking, and the ensembles still did not beat logistic regression. Under one threshold, the fairness gaps between countries and city tiers did not change beyond their uncertainty. The alert is useful only if it is re-calibrated each season, audited by tier and kept under human review."
+  },
+  {
+   "t": "h1",
+   "text": "VIII. Target Publication Strategy"
+  },
+  {
+   "t": "p",
+   "text": "We compared ACM COMPASS and *Environmental Data Science* (EDS) on their official pages on 30 November 2026 (Table VIII). Supplement Table S10 links each fact to its page.",
+   "noindent": true
+  },
+  {
+   "t": "table",
+   "label": "TABLE VIII",
+   "caption": "The two target venues",
+   "header": [
+    "",
+    "COMPASS (conference)",
+    "EDS (open-access journal)"
+   ],
+   "rows": [
+    [
+     "Length",
+     "Typically 7,000–8,000 words",
+     "Abstract up to 250 words. No limit given for application papers"
+    ],
+    [
+     "Review",
+     "Double-blind",
+     "Single-anonymised, with published reports"
+    ],
+    [
+     "Submission",
+     "2026: 21 March (extended). 2027: not announced",
+     "Open all year"
+    ],
+    [
+     "Event",
+     "2026: 27–31 July, online. 2027: not announced",
+     "None"
+    ],
+    [
+     "Fee",
+     "2026: US$250–350, unless ACM Open covers it",
+     "£2,610 or US$3,655. Waivers on request"
+    ]
+   ],
+   "widths": [
+    860,
+    1980,
+    2060
+   ],
+   "note": "The COMPASS entries describe the 2026 call. Any 2027 rules may differ.",
+   "font": 7.5,
+   "align": "left"
+  },
+  {
+   "t": "h2",
+   "text": "A. ACM COMPASS"
+  },
+  {
+   "t": "p",
+   "text": "**Fit.** COMPASS covers computing and sustainable societies. Its 2026 call [38] includes themes on AI and data science, on environment and climate change, and on development and policy. Our cross-border alert, fairness audit and governance plan address all three."
+  },
+  {
+   "t": "p",
+   "text": "**Audience.** The call invites researchers and practitioners, and it especially welcomes activists and worker advocates. In our view, the leakage and drift tests suit computer scientists. The cost, fairness and failure analysis suits practitioners and policy makers."
+  },
+  {
+   "t": "p",
+   "text": "**Format and standards.** The 2026 call asked for anonymous papers in the single-column ACM format. Papers under 4,000 or over 12,000 words risked desk rejection. Review covered relevance, quality of exposition and potential for impact. Authors had to disclose generative-AI use. Sections I–VII have only about 3,300 words of main text, without the tables and captions. A COMPASS version needs about 3,700 more words to reach the typical range."
+  },
+  {
+   "t": "p",
+   "text": "**Dates.** In 2026, decisions came on 1 May, and final versions were due on 1 June. We assume a similar cycle in 2027 and will check the site from January."
+  },
+  {
+   "t": "h2",
+   "text": "B. Environmental Data Science"
+  },
+  {
+   "t": "p",
+   "text": "**Fit.** EDS covers data-driven methods for environmental problems, and its scope names air quality [39]. Our study fits its application papers, which use data science on a real environmental problem."
+  },
+  {
+   "t": "p",
+   "text": "**Audience.** The call places the journal where data science, AI and the environment meet. In our view, its readers are mainly environmental and data scientists. The frozen labels, drift tests and calibration analysis speak to both groups."
+  },
+  {
+   "t": "p",
+   "text": "**Format and standards.** Authors add a 120-word impact statement and declare competing interests and AI use. They also add a data availability statement, which cannot say \"available on request\". Code on GitHub should also be archived on Zenodo. Authors can ask for a fee waiver, but the pages we read do not say whether Pakistan is eligible."
+  },
+  {
+   "t": "p",
+   "text": "**Dates.** EDS welcomes submissions throughout the year. Its partner conference, Climate Informatics, met on 27–30 April 2026. We found no 2027 dates."
+  },
+  {
+   "t": "h2",
+   "text": "C. Submission plan"
+  },
+  {
+   "t": "p",
+   "text": "We would submit to COMPASS first if its 2027 call fits, and otherwise to EDS. We would not submit to both at once. Before either submission, we will:",
+   "noindent": true
+  },
+  {
+   "t": "bullets",
+   "items": [
+    "archive the code and the processed tables with a DOI, where the data licences allow it,",
+    "write an AI-use statement in the authors' own words,",
+    "for COMPASS, make the paper anonymous and single-column, and expand the methods and related work,",
+    "for EDS, use its template and add its statements."
+   ]
+  },
+  {
+   "t": "h1",
+   "text": "References"
+  },
+  {
+   "t": "ieee_refs",
+   "items": [
+    "World Health Organization, *WHO Global Air Quality Guidelines: Particulate Matter (PM2.5 and PM10), Ozone, Nitrogen Dioxide, Sulfur Dioxide and Carbon Monoxide*. Geneva, Switzerland: WHO, 2021.",
+    "Environment Protection Department, Government of the Punjab, \"Smog Commission reports.\" [Online]. Available: https://epd.punjab.gov.pk/smog_commission_reports",
+    "A. Waqar and I. Gabol, \"Punjab govt orders closure of all schools as province tackles hazardous air quality,\" *Dawn*, Nov. 12, 2024. [Online]. Available: https://www.dawn.com/news/1871888",
+    "Z. Tahir, \"Stricter lockdown in big cities as Punjab declares smog emergency,\" *Dawn*, Nov. 16, 2024. [Online]. Available: https://www.dawn.com/news/1872733",
+    "D. H. Cusworth *et al.*, \"Quantifying the influence of agricultural fires in northwest India on urban air pollution in Delhi, India,\" *Environ. Res. Lett.*, vol. 13, no. 4, Art. no. 044018, 2018, doi: 10.1088/1748-9326/aab303.",
+    "H. Jethva, O. Torres, R. D. Field, A. Lyapustin, R. Gautam, and V. Kayetha, \"Connecting crop productivity, residue fires, and air quality over northern India,\" *Sci. Rep.*, vol. 9, Art. no. 16594, 2019, doi: 10.1038/s41598-019-52799-x.",
+    "S. Tariq, Z. ul-Haq, and M. Ali, \"Analysis of optical and physical properties of aerosols during crop residue burning event of October 2010 over Lahore, Pakistan,\" *Atmos. Pollut. Res.*, vol. 6, no. 6, pp. 969–978, 2015, doi: 10.1016/j.apr.2015.05.002.",
+    "Y. Rybarczyk and R. Zalakeviciute, \"Machine learning approaches for outdoor air quality modelling: A systematic review,\" *Appl. Sci.*, vol. 8, no. 12, Art. no. 2570, 2018, doi: 10.3390/app8122570.",
+    "Copernicus Atmosphere Monitoring Service, \"CAMS global atmospheric composition forecasts,\" Atmosphere Data Store, ECMWF, 2021, doi: 10.24381/04a0b097.",
+    "P. Zippenfenig, \"Open-Meteo.com Weather API,\" Zenodo, 2023, doi: 10.5281/zenodo.7970649.",
+    "W. Schroeder, P. Oliva, L. Giglio, and I. A. Csiszar, \"The New VIIRS 375 m active fire detection data product: Algorithm description and initial assessment,\" *Remote Sens. Environ.*, vol. 143, pp. 85–96, 2014, doi: 10.1016/j.rse.2013.12.008.",
+    "NASA, \"Fire Information for Resource Management System (FIRMS): VIIRS 375 m active fire product,\" 2024. [Online]. Available: https://firms.modaps.eosdis.nasa.gov",
+    "D. R. Roberts *et al.*, \"Cross-validation strategies for data with temporal, spatial, hierarchical, or phylogenetic structure,\" *Ecography*, vol. 40, no. 8, pp. 913–929, 2017, doi: 10.1111/ecog.02881.",
+    "T. Saito and M. Rehmsmeier, \"The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets,\" *PLoS ONE*, vol. 10, no. 3, Art. no. e0118432, 2015, doi: 10.1371/journal.pone.0118432.",
+    "L. Breiman, \"Random forests,\" *Mach. Learn.*, vol. 45, no. 1, pp. 5–32, 2001, doi: 10.1023/A:1010933404324.",
+    "J. H. Friedman, \"Greedy function approximation: A gradient boosting machine,\" *Ann. Statist.*, vol. 29, no. 5, pp. 1189–1232, 2001, doi: 10.1214/aos/1013203451.",
+    "G. Ke *et al.*, \"LightGBM: A highly efficient gradient boosting decision tree,\" in *Adv. Neural Inf. Process. Syst. 30*, 2017.",
+    "J. Bergstra and Y. Bengio, \"Random search for hyper-parameter optimization,\" *J. Mach. Learn. Res.*, vol. 13, pp. 281–305, 2012.",
+    "F. Pedregosa *et al.*, \"Scikit-learn: Machine learning in Python,\" *J. Mach. Learn. Res.*, vol. 12, no. 85, pp. 2825–2830, 2011.",
+    "S. Seabold and J. Perktold, \"Statsmodels: Econometric and statistical modeling with Python,\" in *Proc. 9th Python Sci. Conf.*, 2010, pp. 92–96, doi: 10.25080/Majora-92bf1922-011.",
+    "A. Pandey *et al.*, \"Health and economic impact of air pollution in the states of India: The Global Burden of Disease Study 2019,\" *Lancet Planet. Health*, vol. 5, no. 1, pp. e25–e38, 2021, doi: 10.1016/S2542-5196(20)30298-9.",
+    "Pakistan Bureau of Statistics, \"7th Population and Housing Census 2023: National census report,\" 2025. [Online]. Available: https://www.pbs.gov.pk/wp-content/uploads/2020/07/National-Census-Report-2023.pdf",
+    "T. Brinkhoff, \"City Population: Pakistan, provinces and major cities.\" Accessed: Nov. 11, 2026. [Online]. Available: https://www.citypopulation.de/en/pakistan/cities/",
+    "T. Brinkhoff, \"City Population: Punjab, India\" (Census of India 2011 figures). Accessed: Nov. 11, 2026. [Online]. Available: https://www.citypopulation.de/en/india/punjab/",
+    "M. Feldman, S. A. Friedler, J. Moeller, C. Scheidegger, and S. Venkatasubramanian, \"Certifying and removing disparate impact,\" in *Proc. 21st ACM SIGKDD Int. Conf. Knowl. Discov. Data Min.*, 2015, pp. 259–268, doi: 10.1145/2783258.2783311.",
+    "M. Hardt, E. Price, and N. Srebro, \"Equality of opportunity in supervised learning,\" in *Adv. Neural Inf. Process. Syst. 29*, 2016.",
+    "A. Chouldechova, \"Fair prediction with disparate impact: A study of bias in recidivism prediction instruments,\" *Big Data*, vol. 5, no. 2, pp. 153–163, 2017, doi: 10.1089/big.2016.0047.",
+    "N. Mehrabi, F. Morstatter, N. Saxena, K. Lerman, and A. Galstyan, \"A survey on bias and fairness in machine learning,\" *ACM Comput. Surv.*, vol. 54, no. 6, pp. 1–35, 2021, doi: 10.1145/3457607.",
+    "F. Kamiran and T. Calders, \"Data preprocessing techniques for classification without discrimination,\" *Knowl. Inf. Syst.*, vol. 33, no. 1, pp. 1–33, 2012, doi: 10.1007/s10115-011-0463-8.",
+    "J. G. Moreno-Torres, T. Raeder, R. Alaiz-Rodríguez, N. V. Chawla, and F. Herrera, \"A unifying view on dataset shift in classification,\" *Pattern Recognit.*, vol. 45, no. 1, pp. 521–530, 2012, doi: 10.1016/j.patcog.2011.06.019.",
+    "J. Gama, I. Žliobaitė, A. Bifet, M. Pechenizkiy, and A. Bouchachia, \"A survey on concept drift adaptation,\" *ACM Comput. Surv.*, vol. 46, no. 4, pp. 1–37, 2014, doi: 10.1145/2523813.",
+    "F. J. Massey, \"The Kolmogorov-Smirnov test for goodness of fit,\" *J. Amer. Statist. Assoc.*, vol. 46, no. 253, pp. 68–78, 1951, doi: 10.1080/01621459.1951.10500769.",
+    "Y. Benjamini and Y. Hochberg, \"Controlling the false discovery rate: A practical and powerful approach to multiple testing,\" *J. Roy. Statist. Soc. Ser. B*, vol. 57, no. 1, pp. 289–300, 1995, doi: 10.1111/j.2517-6161.1995.tb02031.x.",
+    "B. Yurdakul and J. Naranjo, \"Statistical properties of the population stability index,\" *J. Risk Model Validation*, vol. 14, no. 4, 2020, doi: 10.21314/JRMV.2020.227.",
+    "S. Rabanser, S. Günnemann, and Z. C. Lipton, \"Failing loudly: An empirical study of methods for detecting dataset shift,\" arXiv:1810.11953, 2019.",
+    "S. Leminen, M. Westerlund, and A.-G. Nyström, \"Living labs as open-innovation networks,\" *Technol. Innov. Manage. Rev.*, vol. 2, no. 9, pp. 6–11, 2012, doi: 10.22215/timreview/602.",
+    "Tribune News Service, \"GRAP rules revised: Nod to hybrid learning till Class V in severe AQI,\" *The Tribune*, Dec. 15, 2024. [Online]. Available: https://www.tribuneindia.com/news/delhi/grap-rules-revised-nod-to-hybrid-learning-till-class-v-in-severe-aqi/",
+    "ACM COMPASS, \"Call for papers\" (2026 edition). Accessed: Nov. 30, 2026. [Online]. Available: https://compass.acm.org/call-for-papers/",
+    "Cambridge University Press, \"Environmental Data Science: Call for submissions,\" Oct. 7, 2025. Accessed: Nov. 30, 2026. [Online]. Available: https://www.cambridge.org/core/journals/environmental-data-science/announcements/call-for-papers/environmental-data-science-call-for-submissions"
+   ]
+  }
+ ]
+}
