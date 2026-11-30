@@ -1,18 +1,19 @@
-# Handoff: Trans-Boundary Smog Prediction (Milestone 5 complete)
+# Handoff: Trans-Boundary Smog Prediction (final submission complete)
 
 This document is for an AI coding agent (any vendor) picking up the project cold. It explains what the project is,
 what is finished, where everything lives, which decisions were made and why, what the Milestone 3 and Milestone 4
 results are, and what comes next. Read it fully before touching the code. Then read the briefs:
+- `context/poster and manuscript submission.md` (the final brief: manuscript, poster and venues);
 - `context/mielstone 05 New Data Ingestion.md` (the Milestone 5 brief and rubric; the file name has the typo);
 - `context/milestone 4.md` (the Milestone 4 brief and rubric);
 - `context/milestone3.md`, `context/milestone3_plan.md` and `context/milestone3_finish_plan.md` (Milestone 3).
 
-Last updated: 2026-11-26. State of `main` at writing: see the commit tables in section 2.
+Last updated: 2026-11-30. State of `main` at writing: see the commit tables in section 2.
 Milestone 3 was graded. The grader took 5 points off the manuscript, so the Milestone 4 report is one rewritten paper.
 
 ---
 
-## 0. Where we are, in six lines
+## 0. Where we are, in seven lines
 
 1. Milestone 2 (data, EDA, hypotheses) is finished and handed in (`submission/`).
 2. Milestone 3 is finished and graded: `modeling.ipynb`, `src/modeling.py`, `src/evaluate.py`, `DECISIONS.md` rows
@@ -23,8 +24,11 @@ Milestone 3 was graded. The grader took 5 points off the manuscript, so the Mile
 4. **Milestone 5 is finished** (section 10c): the 2024 wave, drift tests, zero-shot and re-trained audit, fairness
    shift, `data_extension.ipynb`, `src/ingest.py`, `src/drift.py`, `DECISIONS.md` rows N1–N16, a 7-page IEEE paper
    (+3 appendix pages) and the package `submission/milestone5/`.
-5. **Next:** nothing is scheduled. Milestones 4 and 5 are pushed. Push only when the user asks (section 11).
-6. One commit per phase, straight to `main`, author `bilal <bilelayub@gmail.com>`, **no** `Co-Authored-By`,
+5. **The final submission is finished** (section 10d): an 8-page paper with vector figures, a supplement, an editable
+   A1 poster, `DECISIONS.md` rows V1–V7 and the package `submission/milestone6/`.
+6. **Next:** the user's own checks (section 11). Milestones 4 and 5 are pushed. The final commits are local. Push
+   only when the user asks.
+7. One commit per phase, straight to `main`, author `bilal <bilelayub@gmail.com>`, **no** `Co-Authored-By`,
    `Claude-Session` or "Generated with" lines. Push only when the user asks.
 
 ---
@@ -44,7 +48,8 @@ aligned with SDG 3.9, 11.6 and 13. The course runs in milestones:
 - Milestone 2: data preparation, EDA and hypotheses (done).
 - Milestone 3: baseline models, leakage-free CV, error-cost analysis (done, graded).
 - Milestone 4: advanced models, fairness audit, bias mitigation, ethics (done).
-- **Milestone 5: new data wave (2024), drift, zero-shot and re-training, fairness shift, IEEE paper (done).**
+- Milestone 5: new data wave (2024), drift, zero-shot and re-training, fairness shift, IEEE paper (done).
+- **Final submission: manuscript, A1 poster and publication strategy (done).**
 
 ---
 
@@ -97,8 +102,16 @@ aligned with SDG 3.9, 11.6 and 13. The course runs in milestones:
 | `b324b43` | Milestone 5 submission package | `submission/milestone5/` |
 | (this) | Update project handoff after Milestone 5 | this file |
 
-- **Uncommitted on purpose:** `submission/milestone4/advanced_modeling.ipynb` has the user's hand edits (a shorter
-  header). The user has not said whether to commit them. Leave the file alone.
+- **Final submission commits** (2026-11-30, local only, not pushed). `git log` has the hashes:
+  - figures, diagrams and chart data;
+  - the manuscript and supplement;
+  - the poster;
+  - the records (this file, `DECISIONS.md`, the brief and the package README).
+
+- **Uncommitted on purpose:** the user's edits to these files. Leave them alone unless the user asks:
+  - `submission/milestone4/advanced_modeling.ipynb` and `submission/milestone5/data_extension.ipynb`;
+  - `submission/milestone5/Milestone5_Report.docx` and `.pdf`;
+  - `docs/manuscript/build_manuscript_m5.py` and `manuscript_m5.json`. The final paper includes these citation fixes.
 
 Earlier history worth knowing, oldest first: `5306bfe` (Role 1 fixes), `986d7d0` (Role 2 merge and analysis),
 `1071958` (manuscript, decision log), `dd2db4e`/`631c3b6` (review fixes), `70faa64` (Excel export, `submission/`),
@@ -150,6 +163,9 @@ Dataset/clean/m5/      ▲ 2022–2024 daily tables + copies of the frozen param
                          m5_params.json
 submission/milestone5/ ▲ M5 package (33 MB, no raw files): report, 3 notebooks, src/ (8 modules), models/ (27),
                          Dataset/clean inputs + m5/, README
+submission/milestone6/ ● Final package: Final_Manuscript, Supplement, Poster_A1 (.pptx and .pdf), README
+docs/manuscript/*_m6*  ● Final paper: make_figures, build_manuscript, export_pdf, check_numbers and their JSON files
+docs/poster/           ● build_poster.py (python-pptx → .pptx) and export_poster.py (PowerPoint → PDF, with checks)
 docs/manuscript/       build_manuscript.py (CSV → manuscript.json; --milestone 3 → manuscript_m3.json) +
                        render_docx.js (JSON → .docx; argument 3 → submission/milestone3/Milestone3_Report.docx);
                        ◆ build_manuscript_m4.py (→ manuscript_m4.json), render_docx.js argument 4
@@ -161,7 +177,7 @@ context/               milestone1/2/3.md briefs, Final Proposal.md, milestone3_p
 package.json           npm dependency for render_docx.js (`npm install` restores node_modules/, which is gitignored)
 ```
 
-★ = new in Milestone 3. ◆ = new in Milestone 4. ▲ = new in Milestone 5 (also `docs/tables/m5_*.csv` (37), `figures/fig_m05_*` and `fig_m05_paper_*`, `build_manuscript_m5.py`, `check_numbers_m5.py`, `make_figures_m5.py`).
+● = new in the final submission (also `docs/tables/m6_*.csv` (3) and `figures/fig_m06_*`). ★ = new in Milestone 3. ◆ = new in Milestone 4. ▲ = new in Milestone 5 (also `docs/tables/m5_*.csv` (37), `figures/fig_m05_*` and `fig_m05_paper_*`, `build_manuscript_m5.py`, `check_numbers_m5.py`, `make_figures_m5.py`).
 
 ---
 
@@ -600,18 +616,57 @@ Plan: `C:\Users\Bilel\.claude\plans\last-time-we-completed-joyful-truffle.md` (l
 
 ### 10c.3 Report (`submission/milestone5/Milestone5_Report.pdf`, 10 pages)
 
-- Body and 34 numbered references pp. 1–7; one-column appendix (Tables A1–A9) pp. 8–10. 7 tables, 7 figures.
+- Body and 37 numbered references pp. 1–7; one-column appendix (Tables A1–A9) pp. 8–10. 7 tables, 7 figures.
 - Build: `python docs/manuscript/make_figures_m5.py`, `python docs/manuscript/build_manuscript_m5.py`,
   `python docs/manuscript/check_numbers_m5.py` (1,239 numbers, 0 missing), `node docs/manuscript/render_docx.js 5`,
   then docx2pdf to `submission/milestone5/Milestone5_Report.pdf`.
 - The builder asserts every directional claim (e.g. "precision rose", "gaps within uncertainty", "per-tier
   thresholds converge"). If a rerun changes a result, an assert fails instead of the text going wrong.
 
+## 10d. Final submission (manuscript, poster, venues)
+
+### 10d.1 Agreed with the user (do not reopen)
+
+- **Venues:** ACM COMPASS and *Environmental Data Science* (EDS).
+- **Poster:** an editable PowerPoint file plus a PDF. **Appendix:** a separate supplement.
+- **Figures:** submission-grade diagrams and charts, made with the `dataviz` skill.
+
+### 10d.2 What exists
+
+- **Paper:** 8 pages, 39 references, 8 tables, 10 vector figures and Sections I–VIII. Figs. 1, 3 and 10 are diagrams
+  (study area and pipeline, evaluation design, proposed living-lab loop). The abstract has 245 words.
+- **Supplement:** Tables S1–S10, 4 pages. S10 lists the source page of every venue fact.
+- **Poster:** A1 portrait, 3.1 MB, map at 400 DPI. It has 5 native charts, 2 native confusion matrices and a native
+  diagram. The space to the right of the title is free for a logo.
+- **Build order:** see `submission/milestone6/README.md`. A second full run gave byte-identical figures, tables and
+  JSON files (27 files). `check_numbers_m6.py` matched all 1,431 decimal numbers.
+- **Renderer:** `render_docx.js` has the new arguments `6` and `6s`. Milestones 3–5 render the same XML as before.
+  Milestone 2 does not render on this laptop with either version, because its JSON holds cloud paths.
+
+### 10d.3 Findings to keep
+
+- **Word and PowerPoint reduced images to 200 DPI in our PDFs**, even with PowerPoint's downsampling turned off. The
+  export scripts put the full-resolution map back. Always use them instead of "Save as PDF".
+- **Word turned SVG hatching into 31 DPI images, and PowerPoint turned shape shadows into 101 DPI images.** Draw
+  hatching as lines, and remove theme shadows.
+- **Code checks are not enough.** They missed a wrong line label, hidden Pareto points, two bar colours that were the
+  same in greyscale and a missing poster legend entry. Look at every figure, also in greyscale.
+- **New result in the paper:** with per-tier thresholds, the re-trained alert widens the tier ΔDP by 0.013
+  [0.002, 0.028]. So the abstract no longer recommends tier thresholds.
+- **COMPASS length:** Sections I–VII have about 3,300 words. The 2026 call warned of desk rejection below 4,000.
+- **AI disclosure:** COMPASS (2026 call) and EDS require it. The paper does not have this statement yet, because the
+  authors must write it.
+
 ## 11. What is left
 
-Milestones 4 and 5 are complete and pushed. Next:
+Milestones 4 and 5 are complete and pushed. The final submission is complete, and its commits are local. The user still has to:
+- check the course rules on AI use;
+- check compass.acm.org for the 2027 call;
+- read Section VIII and the poster, and add a logo if they want one.
+
+Other notes:
 - **Push** new commits with `git push origin main` only when the user asks.
-- Ask the user whether to commit their hand edits to `submission/milestone4/advanced_modeling.ipynb`.
+- Ask the user whether to commit their Milestone 4 and 5 edits (listed in section 2).
 - The M5 package has no raw files (about 180 MB). The README says to copy them from the repository. Bundle them only
   if the user asks.
 - Open ideas not done: the 1 km WorldPop exposure grid, a monthly intercept re-calibration of the alert, per-horizon tuning of the ensembles, surface pressure, an ozone weight check, and probability
@@ -624,6 +679,14 @@ Milestones 4 and 5 are complete and pushed. Next:
   - The default build (no argument) still produces the Milestone 2 report.
 
 ## 12. Rubric reminders
+
+**Final submission** (`context/poster and manuscript submission.md`):
+
+| Deliverable | Marks | Where it is covered |
+|---|---|---|
+| Final manuscript, Sections I–VII | 2.0 | `submission/milestone6/Final_Manuscript.pdf`, pp. 1–7 |
+| Academic poster | 2.5 | `submission/milestone6/Poster_A1.pdf` |
+| Target publication strategy | 0.5 | Section VIII, pp. 7–8, and Table S10 |
 
 **Milestone 5** (`context/mielstone 05 New Data Ingestion.md`):
 
