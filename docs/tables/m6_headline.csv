@@ -1,0 +1,6 @@
+season,quantity,value
+Sep-Dec 2023,"LR cost saving against persistence, per 1,000 city-days",33.1279
+Sep-Dec 2023,"LR cost saving against persistence, share",0.2205
+Sep-Dec 2024,"LR cost saving against persistence, per 1,000 city-days",76.0188
+Sep-Dec 2024,"LR cost saving against persistence, share",0.3119
+train,share of rows at or above the city threshold today,0.049
