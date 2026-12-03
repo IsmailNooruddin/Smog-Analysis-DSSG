@@ -1,11 +1,14 @@
-"""Builds the A1 poster as an editable PowerPoint file (594 x 841 mm, portrait).
+"""Builds the A1 poster as an editable PowerPoint file (841 x 594 mm, landscape).
 
-Text boxes, the pipeline diagram, the confusion matrices and all five charts are native PowerPoint objects, so
-the team can edit them. The map is the only image (figures/fig_m06_poster_map.png from make_figures_m6.py).
-Every number comes from docs/tables/*.csv, m4_params.json or m5_params.json, and the claims are asserted below.
+The design follows the team's PFEC research poster: a flat blue header, three columns, white panels with a black
+outline and round corners, gradient heading bars, light blue pills, and figures with a capital title and a caption.
+Text boxes, the pipeline diagram, the icons, the confusion matrices and all five charts are native PowerPoint
+objects, so the team can edit them. The map is the only image (figures/fig_m06_poster_map.png from
+make_figures_m6.py). Every result comes from docs/tables/*.csv, m4_params.json or m5_params.json, and the claims
+are asserted below.
 
 Sizes: title 85 pt, section headings 36 pt, body text 24 pt or more, chart, table and diagram text 20 pt or more.
-Colours: the Okabe-Ito palette of src/plotting.py for data, set as the theme colours of the file.
+Colours: the blues of the PFEC poster for the layout, and the Okabe-Ito palette of src/plotting.py for data.
 
 Run from the repository root, after make_figures_m6.py:
     python docs/poster/build_poster.py
@@ -41,11 +44,13 @@ from src import plotting as P  # noqa: E402
 T = ROOT / "docs" / "tables"
 OUT = ROOT / "submission" / "milestone6" / "Poster_A1.pptx"
 MAP = ROOT / "figures" / "fig_m06_poster_map.png"
-FONT = "Calibri"
-NAVY, TINT, GREY, MID = "17324D", "EDF2F6", "8C8C8C", "5A5A5A"
+FONT = "Arial"                                                     # closest standard font to the PFEC poster (Canva Sans, Inter)
+INK, NAVY, TINT, GREY = "000130", "0A5685", "DAECF7", "8C8C8C"     # text, header and pills of the PFEC poster
+BAR_FILL, TEXT_FILL = ("0E5A89", "59B1E2"), ("0E5A89", "3283B6")  # the text gradient ends darker, so that it is readable
+D_DARK, D_HEAD, D_MID, D_LIGHT, D_PALE, D_LINE = "0A5A8F", "3A78A8", "4485B5", "D1E3EE", "E6EEF3", "547592"   # diagram
 BLUE, VERM, GREEN, AMBER, PURPLE, SKY = (c.lstrip("#") for c in P.CAT_COLORS)
 C = MSO_THEME_COLOR
-THEME = {"dk1": "191919", "lt1": "FFFFFF", "dk2": NAVY, "lt2": TINT, "accent1": BLUE, "accent2": VERM, "accent3": GREEN,
+THEME = {"dk1": INK, "lt1": "FFFFFF", "dk2": NAVY, "lt2": TINT, "accent1": BLUE, "accent2": VERM, "accent3": GREEN,
          "accent4": AMBER, "accent5": PURPLE, "accent6": SKY}
 
 
@@ -92,6 +97,9 @@ assert not dl.loc[("LR full − Persistence", "pr_auc"), "ci_excludes_0"] if "ci
 assert abs(lr24.pr_auc - pe24.pr_auc) < 0.01, "'ranks days about as well' (2024)"
 assert d5.loc[("LR full (zero-shot) − Persistence", "cost"), "ci_high"] < 0, "'errors cost less' in 2024"
 assert lr24.fn < pe24.fn and lr24.fp > pe24.fp, "'misses fewer spikes, more false alarms'"
+assert lr23.fn < pe23.fn and lr23.fp > pe23.fp, "'misses fewer spikes but raises more false alarms' (2023)"
+for r_lr, r_pe, sv in [(lr23, pe23, sv23), (lr24, pe24, sv24)]:
+    assert sv > 0 and abs(sv - (1 - r_lr.cost_per_1000 / r_pe.cost_per_1000)) < 1e-3, "cost savings"
 assert cal24.mean_predicted < cal24.observed_rate, "'under-predicted'"
 assert all(not fdl.loc[("single threshold", CT, k), "ci_excludes_0"] for k in ["pe_diff", "eo_diff", "dp_diff"]), "'did not change beyond their uncertainty'"
 assert fdl.loc[("threshold per tier", CT, "dp_diff"), "ci_excludes_0"] and fdl.loc[("threshold per tier", CT, "dp_diff"), "retrained_minus_zero_shot"] > 0, "'widened the alert-rate gap'"
@@ -106,15 +114,13 @@ n_aq, n_fi, n_wx, n_cp = (len(x) for x in [MD.AQ_HISTORY, MD.FIRE, MD.WEATHER, M
 assert n_aq + n_fi + n_wx + n_cp == n_feat
 
 # ---------------------------------------------------------------------
-# File set-up: A1 page, theme colours and fonts, no image resampling
+# File set-up: A1 landscape page, theme colours and fonts, no image resampling
 # ---------------------------------------------------------------------
 prs = Presentation()
-prs.slide_width, prs.slide_height = Mm(594), Mm(841)
-W, H = 594 / 25.4, 841 / 25.4                        # inches
-M = 0.75
-CW = W - 2 * M
-prs.core_properties.title = "Forecasting Trans-Boundary Smog Spikes in Punjab (A1 poster)"
-prs.core_properties.author = "Munir Tariq, Ismail Nooruddin, Bilal Ayub"
+prs.slide_width, prs.slide_height = Mm(841), Mm(594)
+W, H = 841 / 25.4, 594 / 25.4                        # inches
+prs.core_properties.title = "Trans-Boundary Smog Spikes in Punjab (A1 poster)"
+prs.core_properties.author = "Bilal Ayub, Munir Tariq, Ismail Nooruddin"
 
 theme = prs.slide_masters[0].part.part_related_by(RT.THEME)
 xml = etree.fromstring(theme.blob)
@@ -214,38 +220,6 @@ def block(x, y, w, h, fill, name, radius=0.0, line=None):
     return sh
 
 
-def heading(x, y, w, number, words):
-    c = shapes.add_shape(MSO_SHAPE.OVAL, Inches(x), Inches(y), Inches(0.66), Inches(0.66))
-    c.name, c.shadow.inherit = f"Section {number} marker", False
-    c.fill.solid()
-    set_color(c.fill.fore_color, C.TEXT_2)
-    c.line.fill.background()
-    c.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-    fill_text(c.text_frame, [str(number)], 32, color=C.BACKGROUND_1, bold=True, align=PP_ALIGN.CENTER)
-    text(x + 0.85, y, w - 0.85, 0.66, words, 36, f"Section {number} heading", anchor=MSO_ANCHOR.MIDDLE, color=C.TEXT_2, bold=True)
-
-
-def node(x, y, w, h, lines, fill, name, line=MID):
-    sh = block(x, y, w, h, fill, name, radius=0.12, line=line)
-    sh.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
-    fill_text(sh.text_frame, [f"**{lines[0]}**"] + lines[1:], 22, align=PP_ALIGN.CENTER, spacing=0.95)
-    return sh
-
-
-def arrow(x1, y1, x2, y2, name):
-    cn = shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(x1), Inches(y1), Inches(x2), Inches(y2))
-    cn.name = name
-    cn.line.width = Pt(3)
-    set_color(cn.line.color, MID)
-    etree.SubElement(cn.line._get_or_add_ln(), qn("a:tailEnd")).attrib.update({"type": "triangle", "w": "med", "len": "med"})
-    etree.SubElement(cn._element.spPr, qn("a:effectLst"))          # no theme shadow: PowerPoint exports shadows as images
-
-
-def panel_title(x, y, w, title, sub, name):
-    text(x, y, w, 0.48, title, 28, f"{name} title", anchor=MSO_ANCHOR.BOTTOM, color=C.TEXT_2, bold=True)
-    text(x, y + 0.50, w, 0.42, sub, 24, f"{name} period", color=MID)
-
-
 # ------------------------------ charts
 CH_PT = 20
 
@@ -329,6 +303,40 @@ def xy_series(ch, i, color, width=None, dash=None, marker=None, size=10, hollow=
     return s
 
 
+def manual_layout(el, x, y, w=None, h=None, inner=False):
+    """Fixes the place of a plot area, a legend or an axis title (fractions of the chart)."""
+    lay = el.find(qn("c:layout"))
+    if lay is None:
+        lay = etree.Element(qn("c:layout"))
+        pos = el.find(qn("c:legendPos"))
+        if el.tag == qn("c:title"):
+            el.find(qn("c:tx")).addnext(lay)
+        elif pos is None:
+            el.insert(0, lay)                                    # plot area
+        else:
+            last = el.findall(qn("c:legendEntry"))
+            (last[-1] if last else pos).addnext(lay)
+    for child in list(lay):
+        lay.remove(child)
+    ml = etree.SubElement(lay, qn("c:manualLayout"))
+    if inner:
+        etree.SubElement(ml, qn("c:layoutTarget")).set("val", "inner")
+    for tag in ("xMode", "yMode"):
+        etree.SubElement(ml, qn(f"c:{tag}")).set("val", "edge")
+    for tag, v in zip("xywh", (x, y, w, h)):
+        if v is not None:
+            etree.SubElement(ml, qn(f"c:{tag}")).set("val", f"{v:.4f}")
+
+
+def plot_box(ch, w, h, left=1.18, top=0.58, right=0.30, bottom=0.98):
+    """Sets the margins (inches) around the axes of a chart that is w x h inches."""
+    manual_layout(ch._chartSpace.chart.plotArea, left / w, top / h, (w - left - right) / w, (h - top - bottom) / h, inner=True)
+    words = ch.value_axis.axis_title.text_frame.text              # value-axis title: at the left edge, clear of the numbers
+    length = 0.128 * len(words)                                   # about its length at 20 pt
+    title = ch.value_axis._element.find(qn("c:title"))
+    manual_layout(title, 0.02 / w, max(0.0, top + (h - top - bottom - length) / 2) / h)
+
+
 def xy_data(series):
     data = XyChartData()
     for name, xs, ys in series:
@@ -338,204 +346,259 @@ def xy_data(series):
     return data
 
 
+# ------------------------------ panels, pills, diagram and icons
+def outlined(shape, pt=3.0, color="000000"):
+    shape.line.width = Pt(pt)
+    set_color(shape.line.color, color)
+    return shape
+
+
+def gradient(props, c0, c1, before=None):
+    """Adds a left-to-right gradient fill to a shape or to text."""
+    for tag in ("a:noFill", "a:solidFill", "a:gradFill"):
+        for el in props.findall(qn(tag)):
+            props.remove(el)
+    g = etree.Element(qn("a:gradFill"), rotWithShape="1")
+    gs = etree.SubElement(g, qn("a:gsLst"))
+    for pos, col in ((0, c0), (100000, c1)):
+        etree.SubElement(etree.SubElement(gs, qn("a:gs"), pos=str(pos)), qn("a:srgbClr"), val=col)
+    etree.SubElement(g, qn("a:lin"), ang="0", scaled="0")
+    if before is not None:
+        before.addprevious(g)
+    else:
+        props.insert(0, g)
+
+
+def panel(x, y, w, h, name, title=None):
+    """White panel with a black outline and round corners. With a title, it has a gradient bar on top.
+    Returns the y position where the content starts."""
+    outlined(block(x, y, w, h, C.BACKGROUND_1, f"{name} panel", radius=RAD, line="000000"))
+    if not title:
+        return y + PAD
+    bar = outlined(block(x, y, w, BAR, C.TEXT_2, f"{name} heading", line="000000"))
+    spPr = bar._element.spPr
+    gradient(spPr, *BAR_FILL, before=spPr.find(qn("a:ln")))
+    bar.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+    fill_text(bar.text_frame, [title.upper()], 36, color=C.BACKGROUND_1, bold=True, align=PP_ALIGN.CENTER)
+    return y + BAR + PAD
+
+
+def fig_title(x, y, w, words):
+    text(x, y, w, FT, words.upper(), 24, f"{words} title", anchor=MSO_ANCHOR.MIDDLE, bold=True, align=PP_ALIGN.CENTER)
+
+
+def caption(x, y, w, lines, words, name):
+    text(x, y, w, lines * LINE + 0.04, words, 24, f"{name} caption", spacing=0.95)
+
+
+def pill(x, y, w, h, name):
+    return block(x, y, w, h, C.BACKGROUND_2, name, radius=0.50)
+
+
+def node(x, y, w, h, lines, fill, name, color=C.TEXT_1, shape=None, line=None, size=20):
+    """Box of the pipeline diagram. The first line is bold."""
+    sh = shapes.add_shape(shape or MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
+    sh.name, sh.shadow.inherit = f"Diagram: {name}", False
+    if shape == MSO_SHAPE.HEXAGON:
+        sh.adjustments[0] = 0.22
+    sh.fill.solid()
+    set_color(sh.fill.fore_color, fill)
+    if line:
+        outlined(sh, 2.0, line)
+    else:
+        sh.line.fill.background()
+    sh.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+    fill_text(sh.text_frame, [f"**{lines[0]}**"] + lines[1:], size, color=color, align=PP_ALIGN.CENTER, spacing=0.95)
+    return sh
+
+
+def arrow(x1, y1, x2, y2, name, dashed=False):
+    cn = shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(x1), Inches(y1), Inches(x2), Inches(y2))
+    cn.name = f"Diagram: {name}"
+    cn.line.width = Pt(2.5)
+    set_color(cn.line.color, D_LINE)
+    if dashed:
+        cn.line.dash_style = MSO_LINE_DASH_STYLE.DASH
+    etree.SubElement(cn.line._get_or_add_ln(), qn("a:tailEnd")).attrib.update({"type": "triangle", "w": "med", "len": "med"})
+    etree.SubElement(cn._element.spPr, qn("a:effectLst"))          # no theme shadow: PowerPoint exports shadows as images
+
+
+def icon(cx, y, kind, descr):
+    """Icon made of grouped shapes, about 1.1 x 0.8 in, centred on cx."""
+    parts = []
+
+    def add(shape, dx, dy, w, h, fill, radius=None):
+        sh = shapes.add_shape(shape, Inches(cx + dx), Inches(y + dy), Inches(w), Inches(h))
+        sh.shadow.inherit = False
+        sh.fill.solid()
+        set_color(sh.fill.fore_color, fill)
+        sh.line.fill.background()
+        if radius is not None:
+            sh.adjustments[0] = radius
+        parts.append(sh)
+
+    box, rounded = MSO_SHAPE.RECTANGLE, MSO_SHAPE.ROUNDED_RECTANGLE
+    if kind == "weather":
+        add(MSO_SHAPE.SUN, 0.02, -0.06, 0.60, 0.60, D_MID)
+        add(rounded, -0.56, 0.42, 1.02, 0.36, D_DARK, 0.5)         # cloud
+        add(MSO_SHAPE.OVAL, -0.42, 0.22, 0.46, 0.46, D_DARK)
+        add(MSO_SHAPE.OVAL, -0.10, 0.12, 0.50, 0.50, D_DARK)
+    elif kind == "calendar":
+        add(rounded, -0.43, 0.08, 0.86, 0.72, D_DARK, 0.12)
+        add(box, -0.35, 0.30, 0.70, 0.42, "FFFFFF")
+        for dx in (-0.25, 0.15):
+            add(rounded, dx, -0.03, 0.10, 0.22, D_MID, 0.5)
+        for i in range(2):
+            for j in range(4):
+                add(box, -0.29 + j * 0.155, 0.35 + i * 0.18, 0.11, 0.12, D_MID)
+    elif kind == "clipboard":
+        add(rounded, -0.32, 0.04, 0.64, 0.78, D_DARK, 0.10)
+        add(box, -0.25, 0.15, 0.50, 0.60, "FFFFFF")
+        add(rounded, -0.16, -0.04, 0.32, 0.16, D_MID, 0.4)
+        for i in range(3):
+            add(box, -0.19, 0.24 + i * 0.17, 0.09, 0.09, D_MID)
+            add(box, -0.05, 0.26 + i * 0.17, 0.24, 0.05, D_DARK)
+    g = shapes.add_group_shape(parts)
+    g.name = f"Icon: {kind}"
+    alt(g, descr)
+
+
 # ---------------------------------------------------------------------
-# Header and main finding
+# Page grid (inches)
 # ---------------------------------------------------------------------
+HEAD_H, RAD, PAD, BAR, FT, LINE = 2.90, 0.40, 0.13, 0.80, 0.42, 0.372
+EDGE, VGAP, HGAP, IN = 0.18, 0.15, 0.14, 0.26
+TOP, BOTTOM = HEAD_H + 0.18, H - EDGE
+WL, WR = 7.85, 8.50
+XL = EDGE
+XC = XL + WL + HGAP
+WC = W - 2 * EDGE - WL - WR - 2 * HGAP
+XR = XC + WC + HGAP
+
+# ---------------------------------------------------------------------
+# Header
+# ---------------------------------------------------------------------
+block(0, 0, W, HEAD_H, C.TEXT_2, "Header band")
+block(0, HEAD_H - 0.02, W, 0.04, "000000", "Header edge")
 t = shapes.title
+t._element.getparent().append(t._element)                          # bring the title in front of the band
 t.name = "Title"
-t.left, t.top, t.width, t.height = (Inches(v) for v in (M, 0.45, CW, 2.50))
-t.text_frame.vertical_anchor = MSO_ANCHOR.TOP
-fill_text(t.text_frame, ["Forecasting Trans-Boundary"], 85, color=C.TEXT_2, bold=True, align=PP_ALIGN.LEFT, spacing=0.85)
-t.text_frame.paragraphs[0].add_line_break()                       # a line break, not a new paragraph, keeps it one title
-t2 = t.text_frame.paragraphs[0].add_run()
-t2.text, t2.font.size, t2.font.bold = "Smog Spikes in Punjab", Pt(85), True
-set_color(t2.font.color, C.TEXT_2)
-text(M, 2.98, CW, 0.56, "A fairness-audited alert for 11 cities in Pakistan and India, tested on an unseen 2024 season", 33, "Subtitle", color=C.TEXT_1)
-text(M, 3.56, CW, 0.48, "**Munir Tariq, Ismail Nooruddin, Bilal Ayub**   Data Science for Social Good, Habib University, Karachi, Pakistan", 27, "Authors", color=MID)
-
-KY, KH = 4.22, 2.50
-block(M, KY, CW, KH, C.TEXT_2, "Main finding panel", radius=0.16)
-text(M + 0.4, KY + 0.22, 8.4, 0.45, "Main finding (September–December, 5:1 cost ratio)", 26, "Main finding label", color=C.BACKGROUND_2)
-text(M + 0.4, KY + 0.74, 8.4, 1.62,
-     f"A two-input alert ranks days about as well as persistence, but its errors cost {100 * sv23:.0f}% less in 2023 and {100 * sv24:.0f}% less in unseen 2024.",
-     33, "Main finding", color=C.BACKGROUND_1, bold=True, spacing=0.92)
-tiles = [("11", "cities in two countries"), (f"{n_tot:,}", "city-days, 2022 to 2024"),
-         (f"{lr24.pr_auc:.3f}", f"PR-AUC in 2024 (persistence: {pe24.pr_auc:.3f})"),
-         (f"−{100 * sv24:.0f}%", "cost of errors against persistence, 2024")]
-tx, tw = M + 9.15, 3.12
-for k, (big, small) in enumerate(tiles):
-    text(tx + k * tw, KY + 0.20, tw - 0.2, 1.05, big, 60, f"Key number {k + 1}", anchor=MSO_ANCHOR.BOTTOM, color=C.BACKGROUND_1, bold=True)
-    text(tx + k * tw, KY + 1.33, tw - 0.2, 0.90, small, 24, f"Key number {k + 1} label", color=C.BACKGROUND_2, spacing=0.95)
+t.left, t.top, t.width, t.height = (Inches(v) for v in (0.42, 0.18, W - 0.84, 1.42))
+t.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+fill_text(t.text_frame, ["TRANS-BOUNDARY SMOG SPIKES IN PUNJAB"], 85, color=C.BACKGROUND_1, bold=True, align=PP_ALIGN.LEFT)
+text(0.45, 1.60, W - 0.9, 0.56, "Data Science for Social Good, Habib University, Karachi", 32, "Course and university", color=C.BACKGROUND_1)
+text(0.45, 2.20, W - 0.9, 0.56, "Collaborators: Bilal Ayub, Munir Tariq, Ismail Nooruddin", 32, "Collaborators", color=C.BACKGROUND_1)
 
 # ---------------------------------------------------------------------
-# 1 Problem statement (left) and 2 Data pipeline (right)
+# Left column: problem statement, primary datasets, data pipeline
 # ---------------------------------------------------------------------
-Y1, GAP = 6.96, 0.70
-colw = (CW - GAP) / 2
-x1, x2 = M, M + colw + GAP
-heading(x1, Y1, colw, 1, "Problem Statement")
-text(x1, Y1 + 0.86, colw, 2.16,
-     ["Each winter, crop-fire smoke and city emissions collect on both sides of the Punjab border.",
-      "A missed spike leaves people exposed. A false alarm stops school and work.",
-      "**Can a next-day alert stay accurate and fair in a new year?**",
-      "The work serves SDG 3 (health), SDG 11 (cities) and SDG 13 (climate)."],
+TX, TW = XL + IN, WL - 2 * IN
+H_PROB, H_DATA = 5.92, 2.96
+y = panel(XL, TOP, WL, H_PROB, "Problem statement", "Problem Statement")
+text(TX, y + 0.06, TW, 4 * LINE + 0.04,
+     "Each winter, crop-fire smoke and city emissions collect on both sides of the Punjab border. "
+     "A missed spike leaves people exposed. A false alarm stops school and work.", 24, "Problem text", spacing=0.95)
+q = text(TX, y + 1.78, TW, 2 * LINE + 0.04, "CAN A NEXT-DAY ALERT STAY ACCURATE AND FAIR IN A NEW YEAR?", 24, "Research question",
+         bold=True, align=PP_ALIGN.CENTER, spacing=0.95)
+for r in q.text_frame.paragraphs[0].runs:
+    gradient(r._r.get_or_add_rPr(), *TEXT_FILL)
+text(TX, y + 2.80, TW, 5 * LINE + 0.16,
+     ["**Alert:** tells each of 11 cities in Pakistan and India whether tomorrow will be a spike day",
+      "**Final test:** an unseen season, September–December 2024",
+      "**SDGs:** 3 (health), 11 (cities), 13 (climate)"],
      24, "Problem bullets", bullet="dot", after=3, spacing=0.95)
+
+Y2 = TOP + H_PROB + VGAP
+y = panel(XL, Y2, WL, H_DATA, "Primary datasets", "Primary Datasets")
+pg, px0 = 0.12, 0.16
+pw = (WL - 2 * px0 - 2 * pg) / 3
+ph = H_DATA - BAR - 2 * PAD - 0.03
+for k, (head, lines) in enumerate([("AIR QUALITY", ["CAMS, from", "Open-Meteo,", "hourly"]), ("WEATHER", ["From", "Open-Meteo,", "hourly"]),
+                                   ("FIRES", ["NASA FIRMS,", "VIIRS satellite,", "375 m"])]):
+    x = XL + px0 + k * (pw + pg)
+    pill(x, y, pw, ph, f"{head.title()} pill")
+    text(x + 0.04, y + 0.17, pw - 0.08, LINE + 0.04, head, 24, f"{head.title()} pill title", bold=True, align=PP_ALIGN.CENTER, spacing=0.95)
+    text(x + 0.04, y + 0.62, pw - 0.08, 3 * LINE + 0.04, lines, 24, f"{head.title()} pill text", align=PP_ALIGN.CENTER, spacing=0.95)
+
+Y3 = Y2 + H_DATA + VGAP
+H_PIPE = BOTTOM - Y3
+y = panel(XL, Y3, WL, H_PIPE, "Data pipeline", "Data Pipeline")
+d0, ag = y + 0.09, 0.38
+bg = 0.36
+bw = (TW - 2 * bg) / 3
+xs = [TX + k * (bw + bg) for k in range(3)]
+cx = [x + bw / 2 for x in xs]
+r1, h1 = d0, 0.60
+r2, h2 = r1 + h1 + ag, 1.22
+r3, h3 = r2 + h2 + ag, 0.88
+r4, h4 = r3 + h3 + ag, 2.44
+node(TX, r1, TW, h1, ["Match columns, use UTC+5 and one date window"], D_DARK, "schema step", color="FFFFFF")
+for x, lines in zip(xs, [["Smog index", "spike label from", "fixed thresholds"], ["Daily weather", "wind, rain,", "stagnation"],
+                         ["Fire counts", "by wind cone,", "radius, origin"]]):
+    node(x, r2, bw, h2, lines, D_PALE, f"daily table {lines[0]}", line=D_LINE)
+node(TX, r3, TW, h3, ["Join on city, country and date", f"{n_tot:,} city-days × {p_tot} columns"], D_DARK, "master table", color="FFFFFF")
+for k in range(3):
+    arrow(cx[k], r1 + h1, cx[k], r2, f"arrow schema to daily table {k + 1}")
+    arrow(cx[k], r2 + h2, cx[k], r3, f"arrow daily table to join {k + 1}")
+arrow(xs[1] + bw, r2 + h2 / 2, xs[2], r2 + h2 / 2, "arrow daily wind sets the fire cone")
+
+fw, hg = 3.68, 0.42                                                # feature list (left) and target (right)
+node(TX, r4, fw, 0.50, [f"{n_feat} features, day t"], D_HEAD, "feature list title", color="FFFFFF")
+body = block(TX, r4 + 0.50, fw, h4 - 0.50, C.BACKGROUND_1, "Diagram: feature list", line=D_HEAD)
+body.text_frame.vertical_anchor = MSO_ANCHOR.MIDDLE
+fill_text(body.text_frame, [f"**0{k}**  {words} ({n})" for k, (words, n) in
+                            enumerate([("Smog index", n_aq), ("Upwind fires", n_fi), ("Weather", n_wx), ("Month and city", n_cp)], 1)], 20,
+          align=PP_ALIGN.LEFT, after=4)
+body.text_frame.margin_left = Inches(0.22)
+hx, hw = TX + fw + hg, TW - fw - hg
+h_hex = 1.36
+node(hx, r4, hw, h_hex, ["Target, day t + 1", "index at or above", "the threshold?"], D_PALE, "target question", shape=MSO_SHAPE.HEXAGON, line=D_HEAD)
+ow, oy, oh = (hw - 0.20) / 2, r4 + h4 - 0.52, 0.52
+for k, (ans, words, fill, col) in enumerate([("YES", "Spike", D_HEAD, "FFFFFF"), ("NO", "No spike", D_LIGHT, C.TEXT_1)]):
+    ox = hx + k * (ow + 0.20)
+    node(ox, oy, ow, oh, [words], fill, f"outcome {words}", color=col)
+    arrow(ox + ow / 2, r4 + h_hex, ox + ow / 2, oy, f"arrow target to {words}")
+    lx = ox + ow / 2 - 0.80 if k == 0 else ox + ow / 2 + 0.10
+    text(lx, r4 + h_hex + 0.05, 0.70, 0.34, ans, 20, f"Diagram: {ans} label", bold=True, color=C.TEXT_2,
+         align=PP_ALIGN.RIGHT if k == 0 else PP_ALIGN.LEFT, anchor=MSO_ANCHOR.MIDDLE)
+arrow(TX + fw / 2, r3 + h3, TX + fw / 2, r4, "arrow join to features")
+arrow(hx + hw / 2, r3 + h3, hx + hw / 2, r4, "arrow join to target")
+arrow(TX + fw, r4 + h_hex / 2, hx, r4 + h_hex / 2, "arrow features predict the target", dashed=True)
+yb = r4 + h4 + 0.22
+text(TX, yb, TW, BOTTOM - PAD - yb,
+     ["**Threshold:** the 90th percentile of the city’s October–March training days",
+      "**No leakage:** tests hold out whole weeks, with purge and embargo",
+      "**Persistence:** the baseline, which predicts that tomorrow repeats today",
+      "**LR (final model):** logistic regression on today’s index margin and mean temperature"],
+     24, "Pipeline bullets", bullet="dot", after=3, spacing=0.95)
+
+# ---------------------------------------------------------------------
+# Centre column, upper panel: the data
+# ---------------------------------------------------------------------
 fig_info = json.loads((ROOT / "docs/manuscript/figure_text_m6.json").read_text(encoding="utf-8"))
 map_w, map_h = fig_info["poster_map_in"]
-assert abs(map_w - colw) < 0.02, f"the map is {map_w} in wide, and the column is {colw:.2f} in"
-pic = shapes.add_picture(str(MAP), Inches(x1), Inches(Y1 + 3.02), width=Inches(map_w))
+CX, CW = XC + IN, WC - 2 * IN
+H_TOP = PAD + FT + 0.06 + map_h + 0.06 + 3 * LINE + 0.04 + PAD + 0.04
+y = panel(XC, TOP, WC, H_TOP, "Study data")
+gap = 0.25
+lw = CW - map_w - gap
+fig_title(CX, y, map_w, "Crop fires and the 11 study cities")
+pic = shapes.add_picture(str(MAP), Inches(CX), Inches(y + FT + 0.06), width=Inches(map_w))
 pic.name = "Fire map"
 alt(pic, "Map of the 11 study cities with VIIRS crop-fire detections in Pakistan and India, October to November 2023, the border, "
          "disputed lines and the area upwind of Lahore on 29 October 2023.")
+yc = y + FT + 0.06 + map_h + 0.06
+caption(CX, yc, map_w, 3, "**The fires are on both sides of the border** (October–November 2023). The cone is the area upwind "
+        "of Lahore on 29 October (±45°, 300 km). Borders: Natural Earth.", "Map")
 
-text(x1 + 7.45, Y1 + 3.02 + 3.95, map_w - 7.45, 2.0,
-     ["Fires: October–November 2023.", "Cone: area upwind on 29 October 2023 (±45°, 300 km)."], 24, "Map note", color=MID, after=4, spacing=0.95)
-
-heading(x2, Y1, colw, 2, "Data Pipeline")
-d0, bw, bg = Y1 + 0.95, (colw - 2 * 0.40) / 3, 0.40
-xs = [x2 + k * (bw + bg) for k in range(3)]
-ROWS = {"src": (0.0, 0.92), "rec": (1.26, 0.62), "day": (2.22, 1.28), "mas": (3.84, 0.92), "mod": (5.10, 0.92)}
-R = lambda k: (d0 + ROWS[k][0], ROWS[k][1])
-for x, lines in zip(xs, [["Air quality", "CAMS, hourly"], ["Weather", "Open-Meteo, hourly"], ["Fires", "VIIRS, 375 m"]]):
-    node(x, R("src")[0], bw, R("src")[1], lines, C.BACKGROUND_1, f"Source: {lines[0]}")
-wide = node(x2, R("rec")[0], colw, R("rec")[1], ["Rename columns, shift times to UTC+5, use one date window"], "F2F2F2", "Schema step")
-for r in wide.text_frame.paragraphs[0].runs:
-    r.font.bold = False
-for x, lines in zip(xs, [["Smog index", "spike label from", "frozen thresholds"], ["Daily weather", "mean wind, rain,", "stagnation"],
-                         ["Fire counts", "by upwind cone,", "radius and origin"]]):
-    node(x, R("day")[0], bw, R("day")[1], lines, "F2F2F2", f"Daily table: {lines[0]}")
-node(x2, R("mas")[0], colw, R("mas")[1], ["Join on city, country and date", f"{n_tot:,} city-days × {p_tot} columns"], "E3EFF7", "Master table")
-hw = (colw - 1.0) / 2
-node(x2, R("mod")[0], hw, R("mod")[1], [f"{n_feat} features, day t", "index, fires, weather, place"], "E3EFF7", "Features")
-node(x2 + hw + 1.0, R("mod")[0], hw, R("mod")[1], ["Target, day t + 1", "spike or no spike"], "FBE9DD", "Target")
-for k, x in enumerate(xs):
-    cx = x + bw / 2
-    for a, b in [("src", "rec"), ("rec", "day"), ("day", "mas")]:
-        arrow(cx, sum(R(a)), cx, R(b)[0], f"Arrow {a} to {b} {k + 1}")
-arrow(xs[1] + bw, R("day")[0] + 0.64, xs[2], R("day")[0] + 0.64, "Arrow: daily wind sets the fire cone")
-for k, cx in enumerate([x2 + hw / 2, x2 + 1.5 * hw + 1.0]):
-    arrow(cx, sum(R("mas")), cx, R("mod")[0], f"Arrow master to model {k + 1}")
-arrow(x2 + hw, R("mod")[0] + 0.46, x2 + hw + 1.0, R("mod")[0] + 0.46, "Arrow: features predict target")
-text(x2, d0 + 6.26, colw, 2.46,
-     ["**Spike:** the smog index reaches the 90th percentile of the city's October–March training days.",
-      "**Frozen labels:** 2024 uses the 2022–23 thresholds.",
-      "**No leakage:** tests hold out whole weeks, with purge and embargo.",
-      "**Final model (LR):** logistic regression on two inputs, today's index margin and mean temperature.",
-      ], 24, "Data bullets", bullet="dot", after=3, spacing=0.95)
-
-# ---------------------------------------------------------------------
-# 3 Modeling and fairness audit: six panels
-# ---------------------------------------------------------------------
-Y3 = 16.72
-heading(M, Y3, CW, 3, "Modeling & Fairness Audit")
-PG = 0.55
-pw = (CW - 2 * PG) / 3
-px_ = [M + k * (pw + PG) for k in range(3)]
-ROW1, TH, CHH = Y3 + 0.74, 0.98, 4.02
-ROW2 = ROW1 + TH + CHH + 0.10
-
-# (a) ROC, 2024
-panel_title(px_[0], ROW1, pw, "Ranking skill is level", "ROC (AUC), Sep–Dec 2024. Markers: alerts", "ROC")
-roc24 = roc[roc.season == "Sep-Dec 2024"]
-ser = [(f"{lab} ({r_.roc_auc:.3f})", roc24[roc24.model == m].fpr, roc24[roc24.model == m].tpr)
-       for lab, m, r_ in [("Persistence", "Persistence", pe24), ("LR", "LR full", lr24), ("RF", "RF full", rf24)]]
-ser += [("Chance", [0, 1], [0, 1])]
-op = lambda r_: ([r_.fp / (r_.fp + r_.tn)], [r_.tp / (r_.tp + r_.fn)])
-ser += [("LR alert", *op(lr24)), ("Persistence alert", *op(pe24))]
-ch = new_chart(XL_CHART_TYPE.XY_SCATTER_LINES_NO_MARKERS, xy_data(ser), px_[0], ROW1 + TH, pw, CHH, "ROC chart",
-               "ROC curves of persistence, logistic regression and random forest for September to December 2024. The three curves almost overlap. "
-               "The logistic regression alert catches more spikes and raises more false alarms than the persistence alert.")
-xy_series(ch, 0, C.TEXT_1, width=4)
-xy_series(ch, 1, C.ACCENT_1, width=4)
-xy_series(ch, 2, C.ACCENT_3, width=3, dash=MSO_LINE_DASH_STYLE.DASH)
-xy_series(ch, 3, GREY, width=1.5)
-xy_series(ch, 4, C.ACCENT_1, marker=XL_MARKER_STYLE.CIRCLE, size=17)
-xy_series(ch, 5, C.TEXT_1, marker=XL_MARKER_STYLE.DIAMOND, size=17)
-ch.legend.position = XL_LEGEND_POSITION.RIGHT                     # leaves a nearly square plot
-hide_legend_entries(ch, [3, 4, 5])
-style_axis(ch.category_axis, "False-alarm rate", 0, 1, 0.5, "0.0", grid=False)
-style_axis(ch.value_axis, "Recall", 0, 1, 0.5, "0.0")
-
-# (b) confusion matrices, 2024
-panel_title(px_[1], ROW1, pw, f"LR misses {int(lr24.fn)} spikes, not {int(pe24.fn)}",
-            f"Sep–Dec 2024. False alarms: {int(lr24.fp)}, not {int(pe24.fp)}", "Confusion")
-tg = 0.40
-tw_ = (pw - tg) / 2
-for k, (name, r_) in enumerate([("Persistence", pe24), ("LR alert (zero-shot)", lr24)]):
-    x0 = px_[1] + k * (tw_ + tg)
-    text(x0, ROW1 + TH + 0.02, tw_, 0.42, name, 24, f"{name} matrix title", bold=True, align=PP_ALIGN.CENTER)
-    gf = shapes.add_table(3, 3, Inches(x0), Inches(ROW1 + TH + 0.50), Inches(tw_), Inches(3.36))
-    gf.name = f"{name} confusion matrix"
-    alt(gf, f"{name}: {int(r_.tp)} spikes caught, {int(r_.fn)} missed, {int(r_.fp)} false alarms, {int(r_.tn):,} clear days without an alert.")
-    tb = gf.table
-    tblPr = tb._tbl.tblPr
-    for a in ("firstRow", "bandRow"):
-        tblPr.set(a, "0")
-    tblPr.find(qn("a:tableStyleId")).text = "{2D5ABB26-0587-4C30-8999-92F81FD0307C}"          # no style, no grid
-    cols = [0.92, (tw_ - 0.92) / 2, (tw_ - 0.92) / 2]
-    for j, cw_ in enumerate(cols):
-        tb.columns[j].width = Inches(cw_)
-    for i, rh in enumerate([0.46, 1.45, 1.45]):
-        tb.rows[i].height = Inches(rh)
-    cells = [["", "Alert", "No alert"], ["Spike", (int(r_.tp), "caught"), (int(r_.fn), "missed")],
-             ["No spike", (int(r_.fp), "false"), (int(r_.tn), "clear")]]
-    for i in range(3):
-        for j in range(3):
-            cell = tb.cell(i, j)
-            cell.margin_left = cell.margin_right = Inches(0.03)
-            cell.margin_top = cell.margin_bottom = Inches(0.02)
-            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
-            v = cells[i][j]
-            tf = cell.text_frame
-            if isinstance(v, tuple):
-                cell.fill.solid()
-                set_color(cell.fill.fore_color, "DCEBF5" if i == j else "FBE3D3")
-                for q, (word, size, strong) in enumerate([(f"{v[0]:,}", 30, True), (v[1], 20, False)]):
-                    p = tf.paragraphs[0] if q == 0 else tf.add_paragraph()
-                    p.alignment, p.line_spacing = PP_ALIGN.CENTER, 0.85
-                    rn = p.add_run()
-                    rn.text = word
-                    rn.font.size, rn.font.bold = Pt(size), strong
-                    set_color(rn.font.color, C.TEXT_1)
-                for side in ("a:lnL", "a:lnR", "a:lnT", "a:lnB"):                              # white gap between cells
-                    tcPr = cell._tc.get_or_add_tcPr()
-                    ln = etree.Element(qn(side), w=str(int(Pt(4))))
-                    sf = etree.SubElement(ln, qn("a:solidFill"))
-                    etree.SubElement(sf, qn("a:schemeClr")).set("val", "bg1")
-                    tcPr.insert(["a:lnL", "a:lnR", "a:lnT", "a:lnB"].index(side), ln)
-            else:
-                cell.fill.background()
-                p = tf.paragraphs[0]
-                p.alignment, p.line_spacing = PP_ALIGN.CENTER, 0.85
-                rn = p.add_run()
-                rn.text = v
-                rn.font.size = Pt(20)
-                set_color(rn.font.color, C.TEXT_1)
-
-# (c) cost curve, 2023
-panel_title(px_[2], ROW1, pw, f"LR costs less from {cheaper.min()}:1 upwards", "Cost per 1,000 city-days, Sep–Dec 2023", "Cost")
-ser = [(lab, cc[cc.model == m].ratio, cc[cc.model == m].cost_per_1000)
-       for lab, m in [("DT, RF and HGB", "DT full"), ("RF", "RF full"), ("HGB", "HGB full"), ("Persistence", "Persistence"), ("LR", "LR full")]]
-ch = new_chart(XL_CHART_TYPE.XY_SCATTER_LINES_NO_MARKERS, xy_data(ser), px_[2], ROW1 + TH, pw, CHH, "Cost chart",
-               "Cost per 1,000 city-days for cost ratios from 1:1 to 20:1. Persistence costs more than logistic regression from 2:1 upwards. "
-               "Decision tree, random forest and gradient boosting lie close to logistic regression.")
-for i, dash in enumerate([MSO_LINE_DASH_STYLE.DASH, MSO_LINE_DASH_STYLE.ROUND_DOT, MSO_LINE_DASH_STYLE.DASH_DOT]):
-    xy_series(ch, i, GREY, width=2.25, dash=dash)
-xy_series(ch, 3, C.TEXT_1, width=4.5)
-xy_series(ch, 4, C.ACCENT_1, width=4.5)
-hide_legend_entries(ch, [1, 2])
-style_axis(ch.category_axis, "Missed spike : false alarm cost ratio", 0, 20, 5, '[=0]"";0":1"', grid=False)
-style_axis(ch.value_axis, "Cost per 1,000", 0, 600, 200, "0")
-
-# (d) label shift
 nov = months[months.m == 11].iloc[0]
-panel_title(px_[0], ROW2, pw, f"Spikes rose from {100 * sm_all.rate_ref:.1f}% to {100 * sm_all.rate_new:.1f}%",
-            "Sep–Dec city-days. The chart has all months", "Label shift")
+x2 = CX + map_w + gap
+fig_title(x2, y, lw, "Spike days by month")
 data = CategoryChartData()
 data.categories = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 data.add_series("Aug 2022–Dec 2023", [100 * v for v in months.rate_ref])
 data.add_series("2024", [100 * v for v in months.rate_new])
-ch = new_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, data, px_[0], ROW2 + TH, pw, CHH, "Label shift chart",
+ch = new_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, data, x2, y + FT + 0.06, lw, map_h, "Label shift chart",
                f"Monthly share of city-days followed by a spike. November rose from {100 * nov.rate_ref:.1f} to {100 * nov.rate_new:.1f} percent.")
 plot = ch.plots[0]
 plot.gap_width, plot.overlap = 55, -6
@@ -557,19 +620,149 @@ for s, v in zip(plot.series, [nov.rate_ref, nov.rate_new]):
             lay = etree.Element(qn("c:layout"))
             dl_el.find(qn("c:idx")).addnext(lay)
         ml = etree.SubElement(lay, qn("c:manualLayout"))
-        etree.SubElement(ml, qn("c:x")).set("val", "-0.03")
+        etree.SubElement(ml, qn("c:x")).set("val", "-0.04")
         etree.SubElement(ml, qn("c:y")).set("val", "0")
-style_any(ch.category_axis, None)
+style_any(ch.category_axis, "Month")
 ch.category_axis.has_major_gridlines = False
 cax = ch.category_axis._element                                  # every second month name, so the names stay horizontal
 skip = etree.Element(qn("c:tickLblSkip"))
 skip.set("val", "2")
 anchor = cax.find(qn("c:noMultiLvlLbl"))
 anchor.addprevious(skip) if anchor is not None else cax.append(skip)
-style_axis(ch.value_axis, "Days (%)", 0, 60, 20, "0")
+style_axis(ch.value_axis, "City-days (%)", 0, 60, 10, "0")
+plot_box(ch, lw, map_h)
+caption(x2, yc, lw, 3, f"**September–December spike days rose from {100 * sm_all.rate_ref:.1f}% to {100 * sm_all.rate_new:.1f}%** "
+        "(same thresholds).", "Spike month")
 
-# (e) false-alarm rate by tier, with 95% CIs
-panel_title(px_[1], ROW2, pw, "No clear change in tier gaps", "False-alarm rate, one threshold (95% CI)", "Tier")
+# ---------------------------------------------------------------------
+# Centre column, lower panel: modeling
+# ---------------------------------------------------------------------
+YM = TOP + H_TOP + VGAP
+y = panel(XC, YM, WC, BOTTOM - YM, "Modeling", "Modeling")
+MH = [0.46, 1.26, 1.26]                                           # heights of the matrix rows
+below = 3 * LINE + 0.04 + 0.22 + FT + 0.46 + sum(MH) + 0.10 + 2 * LINE + 0.04 + PAD + 0.04
+CHH = BOTTOM - below - (y + FT)                                   # the two charts take the height that is left
+cg = 0.45
+cw = (CW - cg) / 2
+xa, xb = CX, CX + cw + cg
+
+# ROC, 2024
+fig_title(xa, y, cw, "ROC curves, Sep–Dec 2024")
+roc24 = roc[roc.season == "Sep-Dec 2024"]
+ser = [(f"{lab} ({r_.roc_auc:.3f})", roc24[roc24.model == m].fpr, roc24[roc24.model == m].tpr)
+       for lab, m, r_ in [("Persistence", "Persistence", pe24), ("LR", "LR full", lr24), ("RF", "RF full", rf24)]]
+ser += [("Chance", [0, 1], [0, 1])]
+op = lambda r_: ([r_.fp / (r_.fp + r_.tn)], [r_.tp / (r_.tp + r_.fn)])
+ser += [("LR alert", *op(lr24)), ("Persistence alert", *op(pe24))]
+ch = new_chart(XL_CHART_TYPE.XY_SCATTER_LINES_NO_MARKERS, xy_data(ser), xa, y + FT, cw, CHH, "ROC chart",
+               "ROC curves of persistence, logistic regression and random forest for September to December 2024. The three curves almost overlap. "
+               "The logistic regression alert catches more spikes and raises more false alarms than the persistence alert.")
+xy_series(ch, 0, C.TEXT_1, width=4)
+xy_series(ch, 1, C.ACCENT_1, width=4)
+xy_series(ch, 2, C.ACCENT_3, width=3, dash=MSO_LINE_DASH_STYLE.SQUARE_DOT)
+xy_series(ch, 3, GREY, width=1.5)
+xy_series(ch, 4, C.ACCENT_1, marker=XL_MARKER_STYLE.CIRCLE, size=17)
+xy_series(ch, 5, C.TEXT_1, marker=XL_MARKER_STYLE.DIAMOND, size=17)
+ch.legend.position = XL_LEGEND_POSITION.RIGHT
+style_axis(ch.category_axis, "False-alarm rate", 0, 1, 0.5, "0.0", grid=False)
+style_axis(ch.value_axis, "Recall", 0, 1, 0.5, "0.0")
+side = CHH - 0.15 - 0.98                                          # square axes, and the legend on the right
+plot_box(ch, cw, CHH, top=0.15, right=cw - 1.18 - side)
+lx0 = 1.18 + side + 0.30
+manual_layout(ch.legend._element, lx0 / cw, 0.10 / CHH, (cw - lx0) / cw, (side + 0.10) / CHH)
+yc = y + FT + CHH
+caption(xa, yc, cw, 3, f"**LR ranks days about as well as persistence.** PR-AUC is {lr24.pr_auc:.3f} for LR and {pe24.pr_auc:.3f} for "
+        "persistence. Brackets show ROC-AUC.", "ROC")
+
+# cost curve, 2023
+fig_title(xb, y, cw, "Cost per 1,000 city-days, Sep–Dec 2023")
+ser = [(lab, cc[cc.model == m].ratio, cc[cc.model == m].cost_per_1000)
+       for lab, m in [("DT, RF, HGB", "DT full"), ("RF", "RF full"), ("HGB", "HGB full"), ("Persistence", "Persistence"), ("LR", "LR full")]]
+ch = new_chart(XL_CHART_TYPE.XY_SCATTER_LINES_NO_MARKERS, xy_data(ser), xb, y + FT, cw, CHH, "Cost chart",
+               "Cost per 1,000 city-days for cost ratios from 1:1 to 20:1. Persistence costs more than logistic regression from 2:1 upwards. "
+               "Decision tree, random forest and gradient boosting lie close to logistic regression.")
+for i, dash in enumerate([MSO_LINE_DASH_STYLE.DASH, MSO_LINE_DASH_STYLE.ROUND_DOT, MSO_LINE_DASH_STYLE.DASH_DOT]):
+    xy_series(ch, i, GREY, width=2.25, dash=dash)
+xy_series(ch, 3, C.TEXT_1, width=4.5)
+xy_series(ch, 4, C.ACCENT_1, width=4.5)
+hide_legend_entries(ch, [1, 2])
+style_axis(ch.category_axis, "Missed spike : false alarm cost ratio", 0, 20, 5, '[=0]"";0":1"', grid=False)
+style_axis(ch.value_axis, "Cost per 1,000", 0, 600, 200, "0")
+plot_box(ch, cw, CHH, right=0.45)
+caption(xb, yc, cw, 3, f"**LR costs less than persistence from {cheaper.min()}:1 upwards.** DT: decision tree. RF: random forest. "
+        "HGB: gradient boosting.", "Cost")
+
+# four confusion matrices
+ys = yc + 3 * LINE + 0.04 + 0.22
+fig_title(CX, ys, CW, "Confusion matrices, September–December")
+ng, wg = 0.36, 0.60                                               # gap inside a year, gap between the years
+tw = (CW - 2 * ng - wg) / 4
+x0 = CX
+for k, (name, r_) in enumerate([("2023: persistence", pe23), ("2023: LR alert", lr23), ("2024: persistence", pe24), ("2024: LR alert", lr24)]):
+    text(x0 + (tw + 0.92) / 2 - 1.6, ys + FT, 3.2, 0.42, name, 24, f"{name} matrix title", bold=True, align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE)
+    gf = shapes.add_table(3, 3, Inches(x0), Inches(ys + FT + 0.46), Inches(tw), Inches(sum(MH)))
+    gf.name = f"{name} confusion matrix"
+    alt(gf, f"{name}: {int(r_.tp)} spikes caught, {int(r_.fn)} missed, {int(r_.fp)} false alarms, {int(r_.tn):,} clear days without an alert.")
+    tb = gf.table
+    tblPr = tb._tbl.tblPr
+    for a in ("firstRow", "bandRow"):
+        tblPr.set(a, "0")
+    tblPr.find(qn("a:tableStyleId")).text = "{2D5ABB26-0587-4C30-8999-92F81FD0307C}"          # no style, no grid
+    cols = [0.92, (tw - 0.92) / 2, (tw - 0.92) / 2]
+    for j, cw_ in enumerate(cols):
+        tb.columns[j].width = Inches(cw_)
+    for i, rh in enumerate(MH):
+        tb.rows[i].height = Inches(rh)
+    cells = [["", "Alert", "No alert"], ["Spike", (int(r_.tp), "caught"), (int(r_.fn), "missed")],
+             ["No spike", (int(r_.fp), "false"), (int(r_.tn), "clear")]]
+    for i in range(3):
+        for j in range(3):
+            cell = tb.cell(i, j)
+            cell.margin_left = cell.margin_right = Inches(0.03)
+            cell.margin_top = cell.margin_bottom = Inches(0.02)
+            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
+            v = cells[i][j]
+            tf = cell.text_frame
+            if isinstance(v, tuple):
+                cell.fill.solid()
+                set_color(cell.fill.fore_color, D_LIGHT if i == j else "FBE3D3")
+                for q, (word, size, strong) in enumerate([(f"{v[0]:,}", 30, True), (v[1], 20, False)]):
+                    p = tf.paragraphs[0] if q == 0 else tf.add_paragraph()
+                    p.alignment, p.line_spacing = PP_ALIGN.CENTER, 0.85
+                    rn = p.add_run()
+                    rn.text = word
+                    rn.font.size, rn.font.bold = Pt(size), strong
+                    set_color(rn.font.color, C.TEXT_1)
+                for side in ("a:lnL", "a:lnR", "a:lnT", "a:lnB"):                              # white gap between cells
+                    tcPr = cell._tc.get_or_add_tcPr()
+                    ln = etree.Element(qn(side), w=str(int(Pt(4))))
+                    sf = etree.SubElement(ln, qn("a:solidFill"))
+                    etree.SubElement(sf, qn("a:schemeClr")).set("val", "bg1")
+                    tcPr.insert(["a:lnL", "a:lnR", "a:lnT", "a:lnB"].index(side), ln)
+            else:
+                cell.fill.background()
+                p = tf.paragraphs[0]
+                p.alignment, p.line_spacing = PP_ALIGN.CENTER, 0.85
+                rn = p.add_run()
+                rn.text = v
+                rn.font.size = Pt(20)
+                set_color(rn.font.color, C.TEXT_1)
+    x0 += tw + (wg if k == 1 else ng)
+caption(CX, ys + FT + 0.46 + sum(MH) + 0.10, CW, 2,
+        f"**LR errors cost {100 * sv23:.0f}% less than persistence in 2023 and {100 * sv24:.0f}% less in unseen 2024.** One missed spike counts as "
+        "five false alarms (5:1). LR misses fewer spikes but raises more false alarms.", "Confusion")
+
+# ---------------------------------------------------------------------
+# Right column: fairness audit, limitations, policy takeaways
+# ---------------------------------------------------------------------
+RX, RW = XR + IN, WR - 2 * IN
+H_LIM, H_POL = 3.58, 5.36
+H_FAIR = BOTTOM - TOP - H_LIM - H_POL - 2 * VGAP
+y = panel(XR, TOP, WR, H_FAIR, "Fairness audit", "Fairness Audit")
+fch = (TOP + H_FAIR - PAD - y - 2 * FT - 0.10 - 2 * (3 * LINE + 0.04)) / 2
+
+# false-alarm rate by tier, with 95% CIs
+fig_title(RX, y, RW, "False alarms by city tier, Sep–Dec")
 SETS = [("(1) initial, Sep-Dec 2023", "2023", C.ACCENT_1), ("(2b) zero-shot, Sep-Dec 2024", "2024 zero-shot", C.ACCENT_2),
         ("(3a) re-trained, Sep-Dec 2024", "2024 re-trained", C.ACCENT_3)]
 data = CategoryChartData()
@@ -579,7 +772,7 @@ for s_, lab, _ in SETS:
     e = gc[(gc.setting == s_) & (gc.metric == "fpr")].set_index("group").loc[[T1, T2, T3]]
     data.add_series(lab, [100 * v for v in e.estimate])
     ci.append((100 * (e.ci_high - e.estimate), 100 * (e.estimate - e.ci_low)))
-ch = new_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, data, px_[1], ROW2 + TH, pw, CHH, "Tier false-alarm chart",
+ch = new_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, data, RX, y + FT, RW, fch, "Tier false-alarm chart",
                "False-alarm rates with 95 percent confidence intervals for three city-size tiers in 2023, 2024 zero-shot and 2024 re-trained. The intervals overlap.")
 plot = ch.plots[0]
 plot.gap_width, plot.overlap = 70, -8
@@ -604,14 +797,19 @@ for s, (_, _, col), (plus, minus) in zip(plot.series, SETS, ci):
 style_any(ch.category_axis, None)
 ch.category_axis.has_major_gridlines = False
 style_axis(ch.value_axis, "Rate (%)", 0, 24, 8, "0")
+plot_box(ch, RW, fch, bottom=0.58)
+yc = y + FT + fch
+caption(RX, yc, RW, 3, "**Re-training did not clearly change the tier gaps** (one threshold, 95% CIs). "
+        "Zero-shot: not re-trained. Tiers use census population.", "Tier")
 
-# (f) Pareto trade-off
+# Pareto trade-off
 for m_ in ["LR full", "RF full"]:                                    # "cost jumps below a gap of about 0.02"
     fr_ = pa[(pa.model == m_) & pa.pareto].sort_values("eo_diff")
     assert fr_[fr_.eo_diff >= 0.015].cost_per_1000.max() < 100 < 140 < fr_[fr_.eo_diff < 0.015].cost_per_1000.min()
-panel_title(px_[2], ROW2, pw, "Cost jumps below a gap of about 0.02", "Out-of-fold training data, 5:1 cost ratio", "Pareto")
+yp = yc + 3 * LINE + 0.04 + 0.10
+fig_title(RX, yp, RW, "Fairness trade-off curve")
 ser, look, hidden = [], [], []
-PAIR = [("LR full", "LR", C.ACCENT_1, None), ("RF full", "RF", C.ACCENT_3, MSO_LINE_DASH_STYLE.DASH)]
+PAIR = [("LR full", "LR", C.ACCENT_1, None), ("RF full", "RF", C.ACCENT_3, MSO_LINE_DASH_STYLE.SQUARE_DOT)]
 for m, lab, col, dash in PAIR:
     fr = pa[(pa.model == m) & pa.pareto].sort_values("eo_diff")
     gx, gy = fr.eo_diff.to_numpy(), fr.cost_per_1000.to_numpy()
@@ -631,7 +829,7 @@ for m, lab, col, _ in PAIR:
     ser.append((f"{lab} other rules", oth.eo_diff, oth.cost_per_1000))
     look.append(dict(color=col, marker=XL_MARKER_STYLE.SQUARE, size=9))
     hidden.append(len(ser) - 1)
-ch = new_chart(XL_CHART_TYPE.XY_SCATTER_LINES, xy_data(ser), px_[2], ROW2 + TH, pw, CHH, "Pareto chart",
+ch = new_chart(XL_CHART_TYPE.XY_SCATTER_LINES, xy_data(ser), RX, yp + FT, RW, fch, "Pareto chart",
                "Cost against the equalized-odds gap between city tiers for every threshold rule of logistic regression and random forest. "
                "The cost stays nearly flat down to a gap of about 0.02 and then rises steeply.")
 for i, kw in enumerate(look):
@@ -639,29 +837,34 @@ for i, kw in enumerate(look):
 hide_legend_entries(ch, hidden)
 style_axis(ch.category_axis, "Equalized-odds gap between tiers", 0, 0.12, 0.04, "0.00", grid=False)
 style_axis(ch.value_axis, "Cost per 1,000", 60, 180, 40, "0")
+plot_box(ch, RW, fch, right=0.45, bottom=0.94)
+caption(RX, yp + FT + fch, RW, 3, "**Cost jumps below a gap of about 0.02.** Out-of-fold training data, 5:1 cost ratio. "
+        "Squares show the other threshold rules.", "Pareto")
 
-# ---------------------------------------------------------------------
-# 4 Policy takeaways
-# ---------------------------------------------------------------------
-Y4 = 27.92
-PH = H - 0.45 - Y4
-block(M - 0.25, Y4, CW + 0.5, PH, C.BACKGROUND_2, "Policy panel", radius=0.16)
-heading(M + 0.15, Y4 + 0.24, CW - 0.3, 4, "Key Policy Takeaways")
-lw = 13.35
-text(M + 0.15, Y4 + 1.12, lw, PH - 1.25,
-     ["**Issue a next-day advisory for each city.** An official decides on closures and logs overrides.",
-      f"**Re-calibrate before every winter.** In late 2024, the alert predicted {100 * cal24.mean_predicted:.1f}% spike days, but {100 * cal24.observed_rate:.1f}% occurred.",
-      "**Audit fairness by city tier every season.** Re-chosen thresholds for each tier widened the gap in alert rates.",
-      "**Treat satellite gaps as missing data, not as zero fires.** VIIRS had no detections on 3–5 November 2024.",
+# limitations
+YL = TOP + H_FAIR + VGAP
+y = panel(XR, YL, WR, H_LIM, "Limitations", "Challenges & Limitations")
+pw = (WR - 2 * px0 - 2 * pg) / 3
+ph = H_LIM - BAR - 2 * PAD - 0.03
+for k, (kind, lines, descr) in enumerate([
+        ("weather", ["Modelled air,", "weather not", "from forecasts"], "Sun and cloud icon"),
+        ("calendar", ["Wide CIs: about", "18 weeks per", "test season"], "Calendar icon"),
+        ("clipboard", ["Pilot proposed,", "but not yet", "tested"], "Clipboard icon")]):
+    x = XR + px0 + k * (pw + pg)
+    pill(x, y, pw, ph, f"Limitation pill {k + 1}")
+    icon(x + pw / 2, y + 0.24, kind, descr)
+    text(x, y + 1.16, pw, 3 * LINE + 0.04, lines, 24, f"Limitation {k + 1} text", align=PP_ALIGN.CENTER, spacing=0.95)
+
+# policy takeaways
+YP = YL + H_LIM + VGAP
+y = panel(XR, YP, WR, BOTTOM - YP, "Policy takeaways", "Key Policy Takeaways")
+text(RX, y + 0.02, RW, BOTTOM - PAD - y - 0.02,
+     ["**Issue a next-day advisory per city.** An official decides on closures and logs overrides.",
+      f"**Re-calibrate every winter.** In late 2024, LR predicted {100 * cal24.mean_predicted:.1f}% spike days, but {100 * cal24.observed_rate:.1f}% occurred.",
+      "**Audit fairness by tier every season.** Re-chosen tier thresholds widened the alert-rate gap.",
+      "**Treat satellite gaps as missing, not zero fires.** VIIRS had no detections on 3–5 November 2024.",
       "**Control fires at the source.** Fire counts added no skill to the final model."],
-     25, "Policy takeaways", bullet="num", after=5, spacing=0.95)
-rx = M + 0.15 + lw + 0.65
-rw = CW - 0.3 - lw - 0.65
-text(rx, Y4 + 1.12, rw, PH - 1.25,
-     ["**Limits:** modelled air quality, observed (not forecast) weather, wide CIs (about 18 weeks per test) and an untested pilot.",
-      "**Data:** Open-Meteo (CAMS, weather), NASA FIRMS, census and Natural Earth.",
-      "**Models:** decision tree (DT), random forest (RF), gradient boosting (HGB). **Persistence:** tomorrow repeats today."],
-     24, "Limits and sources", after=6, spacing=0.95)
+     24, "Policy bullets", bullet="dot", after=4, spacing=0.95)
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 prs.save(OUT)

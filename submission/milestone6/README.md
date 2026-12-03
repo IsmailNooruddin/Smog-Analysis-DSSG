@@ -7,8 +7,8 @@ Munir Tariq (10067), Ismail Nooruddin (09958), Bilal Ayub (09716).
 |---|---|
 | `Final_Manuscript.pdf` / `.docx` | The final paper in IEEE two-column format. It has 8 pages, including 39 references. It has 8 tables and 10 vector figures, 3 of which are diagrams. |
 | `Supplement.pdf` / `.docx` | Tables S1–S10, 4 pages. They hold the full confidence intervals, all drift tests, the data checks and the source page of every venue fact. |
-| `Poster_A1.pdf` | The print file: A1 portrait (594 × 841 mm), 3.1 MB, all fonts embedded. The map is 400 DPI, and everything else is vector. |
-| `Poster_A1.pptx` | The editable poster. The text, pipeline diagram, confusion matrices and 5 charts are PowerPoint objects. Only the map is an image. |
+| `Poster_A1.pdf` | The print file: A1 landscape (841 × 594 mm), 2.6 MB, all fonts embedded. The map is 400 DPI, and everything else is vector. |
+| `Poster_A1.pptx` | The editable poster, in the style of the team's PFEC poster. The text, pipeline diagram, icons, 4 confusion matrices and 5 charts are PowerPoint objects. Only the map is an image. |
 
 ## Where each requirement is covered
 
@@ -20,12 +20,12 @@ Munir Tariq (10067), Ismail Nooruddin (09958), Bilal Ayub (09716).
 
 | Poster rule | Result |
 |---|---|
-| A1 PDF under 10 MB | 594 × 841 mm, 3.1 MB |
-| At least 300 DPI | The only image is the map, at 400 DPI |
+| A1 PDF under 10 MB | 841 × 594 mm (landscape), 2.6 MB |
+| At least 300 DPI | The only image is the map, at 400 DPI. The gradient bars are vector. |
 | Title about 85 pt, headings about 36 pt | 85 pt and 36 pt |
 | Body text at least 24 pt | 24 pt or more. Chart, table, map and diagram text is 20 pt or more. |
-| Problem → data → modeling and fairness → policy | Numbered sections 1 to 4 |
-| Confusion matrices, ROC and fairness trade-off curves | Section 3, with labelled axes |
+| Problem → data → modeling and fairness → policy | Left column: Problem Statement, Primary Datasets, Data Pipeline. Centre: map and spike days, then Modeling. Right: Fairness Audit, Challenges & Limitations, Key Policy Takeaways. |
+| Confusion matrices, ROC and fairness trade-off curves | Modeling has the ROC curves, cost curve and 4 confusion matrices. Fairness Audit has the tier rates and the trade-off curve. The charts have labelled axes. |
 
 ## Build steps
 
@@ -72,4 +72,4 @@ scripts put the full-resolution map back.
   labels them. Check https://compass.acm.org/ again before you submit.
 - **Length for COMPASS:** Sections I–VII have about 3,300 words, without tables and captions. The 2026 call warned of
   desk rejection for papers under 4,000 words.
-- **Logo:** the poster has no university logo, because the repository has none. There is space to the right of the title.
+- **Logo:** the poster has no logo, as the team chose. There is space to the right of the title.

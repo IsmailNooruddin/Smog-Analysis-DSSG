@@ -384,8 +384,10 @@ CITY_TEXT = {"Rahim Yar Khan": "Rahim\nYar Khan"}
 print(f"example cone: Lahore, {ex_day:%d %b %Y}, wind from {ex_wind:.0f} degrees")
 
 
-def draw_map(ax, k=1.0, dot=0.35, fs=7.0):
-    """Fires, borders, cities and the Lahore cone. `k` scales lines, markers and label offsets."""
+def draw_map(ax, k=1.0, dot=0.35, fs=7.0, places=None):
+    """Fires, borders, cities and the Lahore cone. `k` scales lines, markers and label offsets.
+    `places` replaces the label position of single cities."""
+    places = {**CITY_LABEL, **(places or {})}
     halo = [patheffects.withStroke(linewidth=1.6 * k, foreground="white")]
     for origin in ["PK", "IN"]:
         pts = season_fires[season_fires.origin_country == origin]
@@ -404,7 +406,7 @@ def draw_map(ax, k=1.0, dot=0.35, fs=7.0):
         ax.text(x, y_, name, fontsize=fs, fontweight="bold", color=INK2, ha="center", va="center", path_effects=halo, zorder=6, gid="map-label")
     for city, (la, lo) in C.CITY_COORDS.items():
         ax.scatter(lo, la, s=13 * k ** 2, color=INK, edgecolors="white", linewidths=0.7 * k, zorder=5)
-        dx, dy, ha, va = CITY_LABEL[city]
+        dx, dy, ha, va = places[city]
         ax.annotate(CITY_TEXT.get(city, city), (lo, la), xytext=(dx * k, dy * k), textcoords="offset points", fontsize=fs,
                     ha=ha, va=va, linespacing=0.95, path_effects=halo, zorder=6, gid="map-label")
     ax.set(xlim=(69.5, 77.9), ylim=(27.9, 34.4))
@@ -843,12 +845,14 @@ save(fig, "10_living_lab", boxes)
 # ---------------------------------------------------------------------
 # Poster map: same content, poster-size text (placed at MAP_W x MAP_H inches)
 # ---------------------------------------------------------------------
-MAP_W, MAP_H = 10.6, 6.6
-with mpl.rc_context({"font.family": "Calibri", "font.size": 22, "axes.labelsize": 22, "xtick.labelsize": 20,
+MAP_W, MAP_H = 9.6, 6.3
+with mpl.rc_context({"font.family": "Arial", "font.size": 20, "axes.labelsize": 20, "xtick.labelsize": 20,
                      "ytick.labelsize": 20, "axes.linewidth": 1.2}):
     fig = plt.figure(figsize=(MAP_W, MAP_H))
-    ax = inches(fig, 0.95, 0.90, 6.2, 5.55)
-    draw_map(ax, k=2.3, dot=2.2, fs=20)
+    ax = inches(fig, 0.92, 0.86, 5.88, 5.30)
+    draw_map(ax, k=2.2, dot=2.0, fs=20, places={
+        "Amritsar": (3, 2.6, "left", "bottom"), "Jalandhar": (2.4, 1.2, "left", "bottom"),
+        "Ludhiana": (-3.2, 2.2, "left", "bottom"), "Rahim Yar Khan": (2, 2, "left", "bottom")})
     ax.set(xlabel="Longitude (°E)", ylabel="Latitude (°N)")
     ax.set_xticks([70, 72, 74, 76])
     ax.set_yticks([28, 30, 32, 34])
@@ -856,7 +860,7 @@ with mpl.rc_context({"font.family": "Calibri", "font.size": 22, "axes.labelsize"
     hs = map_handles(2.8)
     for q, lab in zip(hs, labels):
         q.set_label(lab)
-    fig.legend(handles=hs, loc="upper left", bbox_to_anchor=(7.45 / MAP_W, 0.985), fontsize=22, handlelength=1.1, labelspacing=0.7)
+    fig.legend(handles=hs, loc="upper left", bbox_to_anchor=(6.98 / MAP_W, 0.985), fontsize=20, handlelength=1.1, labelspacing=0.8)
     fig.set_dpi(100)
     check_layout(fig, "poster_map", min_pt=20)
     fig.savefig(OUT / "fig_m06_poster_map.png", dpi=400)

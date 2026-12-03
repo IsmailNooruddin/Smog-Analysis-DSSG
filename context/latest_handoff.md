@@ -628,7 +628,8 @@ Plan: `C:\Users\Bilel\.claude\plans\last-time-we-completed-joyful-truffle.md` (l
 ### 10d.1 Agreed with the user (do not reopen)
 
 - **Venues:** ACM COMPASS and *Environmental Data Science* (EDS).
-- **Poster:** an editable PowerPoint file plus a PDF. **Appendix:** a separate supplement.
+- **Poster:** an editable PowerPoint file plus a PDF, in the style of `PFEC Poster.pdf`. The header has no logo. Line 1
+  is the course and university. Line 2 is "Collaborators: Bilal Ayub, Munir Tariq, Ismail Nooruddin". **Appendix:** a separate supplement.
 - **Figures:** submission-grade diagrams and charts, made with the `dataviz` skill.
 
 ### 10d.2 What exists
@@ -636,8 +637,9 @@ Plan: `C:\Users\Bilel\.claude\plans\last-time-we-completed-joyful-truffle.md` (l
 - **Paper:** 8 pages, 39 references, 8 tables, 10 vector figures and Sections I–VIII. Figs. 1, 3 and 10 are diagrams
   (study area and pipeline, evaluation design, proposed living-lab loop). The abstract has 245 words.
 - **Supplement:** Tables S1–S10, 4 pages. S10 lists the source page of every venue fact.
-- **Poster:** A1 portrait, 3.1 MB, map at 400 DPI. It has 5 native charts, 2 native confusion matrices and a native
-  diagram. The space to the right of the title is free for a logo.
+- **Poster:** A1 landscape, 2.6 MB, map at 400 DPI, in the style of the team's PFEC poster (`DECISIONS.md` row V8).
+  It has 5 native charts, 4 native confusion matrices, native icons and a native diagram. The team chose no logo.
+  The older portrait version is in commit `6de6624`.
 - **Build order:** see `submission/milestone6/README.md`. A second full run gave byte-identical figures, tables and
   JSON files (27 files). `check_numbers_m6.py` matched all 1,431 decimal numbers.
 - **Renderer:** `render_docx.js` has the new arguments `6` and `6s`. Milestones 3–5 render the same XML as before.
@@ -647,6 +649,8 @@ Plan: `C:\Users\Bilel\.claude\plans\last-time-we-completed-joyful-truffle.md` (l
 
 - **Word and PowerPoint reduced images to 200 DPI in our PDFs**, even with PowerPoint's downsampling turned off. The
   export scripts put the full-resolution map back. Always use them instead of "Save as PDF".
+- **PyMuPDF lists vector gradients as 72 DPI images** (with xref 0). They are not images. `export_poster.py` leaves them
+  out only after it checks that every pattern is a vector shading and that the page has no inline image.
 - **Word turned SVG hatching into 31 DPI images, and PowerPoint turned shape shadows into 101 DPI images.** Draw
   hatching as lines, and remove theme shadows.
 - **Code checks are not enough.** They missed a wrong line label, hidden Pareto points, two bar colours that were the
@@ -662,7 +666,7 @@ Plan: `C:\Users\Bilel\.claude\plans\last-time-we-completed-joyful-truffle.md` (l
 Milestones 4 and 5 are complete and pushed. The final submission is complete, and its commits are local. The user still has to:
 - check the course rules on AI use;
 - check compass.acm.org for the 2027 call;
-- read Section VIII and the poster, and add a logo if they want one.
+- read Section VIII and the poster.
 
 Other notes:
 - **Push** new commits with `git push origin main` only when the user asks.

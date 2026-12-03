@@ -1,8 +1,8 @@
 """Exports the poster to PDF with PowerPoint and checks it against the brief.
 
 PowerPoint (Windows) opens Poster_A1.pptx read-only, measures the text of every text box and table, and exports
-the PDF. The script then checks: one page of 594 x 841 mm, under 10 MB, every font embedded, every image at
-300 dpi or more, and the font sizes of the brief. If PowerPoint downsampled the map, the full-resolution image
+the PDF. The script then checks: one page of 841 x 594 mm (landscape), under 10 MB, every font embedded, every image at
+300 dpi or more (gradients must be vector shadings), and the font sizes of the brief. If PowerPoint downsampled the map, the full-resolution image
 goes back into the PDF. It stops with a message when a check fails.
 
 The same script re-exports the PDF after hand edits in PowerPoint (do not rerun build_poster.py then, because
@@ -11,6 +11,7 @@ it would overwrite the edits).
 Needs pywin32, python-pptx and PyMuPDF. Run from the repository root:
     python docs/poster/export_poster.py
 """
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -65,7 +66,7 @@ finally:
 # ---------------------------------------------------------------------
 # Font sizes of the brief (text boxes and diagram, measured in PowerPoint)
 # ---------------------------------------------------------------------
-DIAGRAM = ("Source:", "Schema step", "Daily table:", "Master table", "Features", "Target")
+DIAGRAM = ("Diagram:",)
 for name, c in sizes.items():
     low = min(c)
     if name == "Title" and abs(low - 85) > 1:
@@ -81,7 +82,28 @@ for name, c in sizes.items():
 dpi = lambda im: min(im["width"] / ((im["bbox"][2] - im["bbox"][0]) / 72), im["height"] / ((im["bbox"][3] - im["bbox"][1]) / 72))
 doc = pymupdf.open(PDF)
 page = doc[0]
-images = page.get_image_info(xrefs=True)
+
+
+
+def real_images(doc):
+    """The images of page 1. PowerPoint writes gradients as vector shadings, but get_image_info() also lists
+    them, as 72 dpi images without an image object (xref 0). They are left out only if every pattern is a
+    vector shading and the page has no inline image."""
+    pg = doc[0]
+    if any(re.search(rb"\sBI\s", doc.xref_stream(x)) for x in pg.get_contents()):
+        raise SystemExit("the page has an inline image")
+    patterns = [x for x in range(1, doc.xref_length()) if doc.xref_get_key(x, "PatternType")[0] != "null"]
+    if any(doc.xref_get_key(x, "PatternType")[1] != "2" for x in patterns):
+        raise SystemExit("a gradient or pattern is not a vector shading")
+    shown = [im for im in pg.get_image_info(xrefs=True) if im["xref"]]
+    names = {im[7] for im in pg.get_images(full=True)}
+    drawn = sum(m.decode() in names for x in pg.get_contents() for m in re.findall(rb"/(\w+)\s+Do", doc.xref_stream(x)))
+    if pg.get_xobjects() or drawn != len(shown):
+        raise SystemExit(f"the page draws {drawn} images and {len(pg.get_xobjects())} forms, but {len(shown)} images were found")
+    return shown, len(patterns)
+
+
+images, n_shadings = real_images(doc)
 print("images as exported by PowerPoint:", [(im["width"], im["height"], round(dpi(im))) for im in images])
 low = [im for im in images if dpi(im) < MIN_DPI]
 if low:
@@ -99,7 +121,7 @@ if low:
     tmp.replace(PDF)
     doc = pymupdf.open(PDF)
     page = doc[0]
-    images = page.get_image_info(xrefs=True)
+    images, n_shadings = real_images(doc)
     print("full-resolution map put back:", [round(dpi(im)) for im in images], "dpi")
 
 w_mm, h_mm = page.rect.width / MM, page.rect.height / MM
@@ -113,7 +135,7 @@ for b in page.get_text("dict")["blocks"]:
                 spans[round(sp["size"], 1)] += len(sp["text"].strip())
 if len(doc) != 1:
     problems.append(f"{len(doc)} pages")
-if abs(w_mm - 594) > 1 or abs(h_mm - 841) > 1:
+if abs(w_mm - 841) > 1 or abs(h_mm - 594) > 1:
     problems.append(f"page is {w_mm:.1f} x {h_mm:.1f} mm")
 if mb >= MAX_MB:
     problems.append(f"file is {mb:.1f} MB")
@@ -125,7 +147,7 @@ if min(spans) < SMALL_PT - 0.3:
     problems.append(f"PDF text below {SMALL_PT} pt: {({k: v for k, v in spans.items() if k < SMALL_PT - 0.3})}")
 
 print(f"PDF: {len(doc)} page, {w_mm:.1f} x {h_mm:.1f} mm, {mb:.2f} MB, image dpi {[round(dpi(im)) for im in images]}, "
-      f"{len(page.get_drawings())} vector drawings")
+      f"{len(page.get_drawings())} vector drawings, {n_shadings} vector gradients")
 print("fonts (all embedded):", sorted(fonts))
 print("characters by size (pt) in the PDF:", dict(sorted(spans.items())))
 if problems:

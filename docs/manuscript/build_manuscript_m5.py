@@ -116,13 +116,14 @@ REFS = {
     "who21": "World Health Organization, *WHO Global Air Quality Guidelines: Particulate Matter (PM2.5 and PM10), Ozone, Nitrogen Dioxide, Sulfur Dioxide and Carbon Monoxide*. Geneva, Switzerland: WHO, 2021.",
     "epd": "Environment Protection Department, Government of the Punjab, \"Smog Commission reports.\" [Online]. Available: https://epd.punjab.gov.pk/smog_commission_reports",
     "dawn24": "A. Waqar and I. Gabol, \"Punjab govt orders closure of all schools as province tackles hazardous air quality,\" *Dawn*, Nov. 12, 2024. [Online]. Available: https://www.dawn.com/news/1871888",
+    "dawn24b": "Z. Tahir, \"Stricter lockdown in big cities as Punjab declares smog emergency,\" *Dawn*, Nov. 16, 2024. [Online]. Available: https://www.dawn.com/news/1872733",
     "tribune24": "Tribune News Service, \"GRAP rules revised: Nod to hybrid learning till Class V in severe AQI,\" *The Tribune*, Dec. 15, 2024. [Online]. Available: https://www.tribuneindia.com/news/delhi/grap-rules-revised-nod-to-hybrid-learning-till-class-v-in-severe-aqi/",
     "pandey21": "A. Pandey *et al.*, \"Health and economic impact of air pollution in the states of India: The Global Burden of Disease Study 2019,\" *Lancet Planet. Health*, vol. 5, no. 1, pp. e25–e38, 2021, doi: 10.1016/S2542-5196(20)30298-9.",
     "cusworth18": "D. H. Cusworth *et al.*, \"Quantifying the influence of agricultural fires in northwest India on urban air pollution in Delhi, India,\" *Environ. Res. Lett.*, vol. 13, no. 4, Art. no. 044018, 2018, doi: 10.1088/1748-9326/aab303.",
     "jethva19": "H. Jethva, O. Torres, R. D. Field, A. Lyapustin, R. Gautam, and V. Kayetha, \"Connecting crop productivity, residue fires, and air quality over northern India,\" *Sci. Rep.*, vol. 9, Art. no. 16594, 2019, doi: 10.1038/s41598-019-52799-x.",
     "tariq15": "S. Tariq, Z. ul-Haq, and M. Ali, \"Analysis of optical and physical properties of aerosols during crop residue burning event of October 2010 over Lahore, Pakistan,\" *Atmos. Pollut. Res.*, vol. 6, no. 6, pp. 969–978, 2015, doi: 10.1016/j.apr.2015.05.002.",
     "rybarczyk18": "Y. Rybarczyk and R. Zalakeviciute, \"Machine learning approaches for outdoor air quality modelling: A systematic review,\" *Appl. Sci.*, vol. 8, no. 12, Art. no. 2570, 2018, doi: 10.3390/app8122570.",
-    "inness19": "A. Inness *et al.*, \"The CAMS reanalysis of atmospheric composition,\" *Atmos. Chem. Phys.*, vol. 19, no. 6, pp. 3515–3556, 2019, doi: 10.5194/acp-19-3515-2019.",
+    "cams21": "Copernicus Atmosphere Monitoring Service, \"CAMS global atmospheric composition forecasts,\" Atmosphere Data Store, ECMWF, 2021, doi: 10.24381/04a0b097.",
     "zipp23": "P. Zippenfenig, \"Open-Meteo.com Weather API,\" Zenodo, 2023, doi: 10.5281/zenodo.7970649.",
     "schroeder14": "W. Schroeder, P. Oliva, L. Giglio, and I. A. Csiszar, \"The New VIIRS 375 m active fire detection data product: Algorithm description and initial assessment,\" *Remote Sens. Environ.*, vol. 143, pp. 85–96, 2014, doi: 10.1016/j.rse.2013.12.008.",
     "firms": "NASA, \"Fire Information for Resource Management System (FIRMS): VIIRS 375 m active fire product,\" 2024. [Online]. Available: https://firms.modaps.eosdis.nasa.gov",
@@ -135,6 +136,8 @@ REFS = {
     "pedregosa11": "F. Pedregosa *et al.*, \"Scikit-learn: Machine learning in Python,\" *J. Mach. Learn. Res.*, vol. 12, no. 85, pp. 2825–2830, 2011.",
     "seabold10": "S. Seabold and J. Perktold, \"Statsmodels: Econometric and statistical modeling with Python,\" in *Proc. 9th Python Sci. Conf.*, 2010, pp. 92–96, doi: 10.25080/Majora-92bf1922-011.",
     "pbs25": "Pakistan Bureau of Statistics, \"7th Population and Housing Census 2023: National census report,\" 2025. [Online]. Available: https://www.pbs.gov.pk/wp-content/uploads/2020/07/National-Census-Report-2023.pdf",
+    "citypop_pk": "T. Brinkhoff, \"City Population: Pakistan, provinces and major cities.\" Accessed: Nov. 11, 2026. [Online]. Available: https://www.citypopulation.de/en/pakistan/cities/",
+    "citypop_in": "T. Brinkhoff, \"City Population: Punjab, India\" (Census of India 2011 figures). Accessed: Nov. 11, 2026. [Online]. Available: https://www.citypopulation.de/en/india/punjab/",
     "feldman15": "M. Feldman, S. A. Friedler, J. Moeller, C. Scheidegger, and S. Venkatasubramanian, \"Certifying and removing disparate impact,\" in *Proc. 21st ACM SIGKDD Int. Conf. Knowl. Discov. Data Min.*, 2015, pp. 259–268, doi: 10.1145/2783258.2783311.",
     "hardt16": "M. Hardt, E. Price, and N. Srebro, \"Equality of opportunity in supervised learning,\" in *Adv. Neural Inf. Process. Syst. 29*, 2016.",
     "chouldechova17": "A. Chouldechova, \"Fair prediction with disparate impact: A study of bias in recidivism prediction instruments,\" *Big Data*, vol. 5, no. 2, pp. 153–163, 2017, doi: 10.1089/big.2016.0047.",
@@ -143,7 +146,7 @@ REFS = {
     "morenotorres12": "J. G. Moreno-Torres, T. Raeder, R. Alaiz-Rodríguez, N. V. Chawla, and F. Herrera, \"A unifying view on dataset shift in classification,\" *Pattern Recognit.*, vol. 45, no. 1, pp. 521–530, 2012, doi: 10.1016/j.patcog.2011.06.019.",
     "gama14": "J. Gama, I. Žliobaitė, A. Bifet, M. Pechenizkiy, and A. Bouchachia, \"A survey on concept drift adaptation,\" *ACM Comput. Surv.*, vol. 46, no. 4, pp. 1–37, 2014, doi: 10.1145/2523813.",
     "massey51": "F. J. Massey, \"The Kolmogorov-Smirnov test for goodness of fit,\" *J. Amer. Statist. Assoc.*, vol. 46, no. 253, pp. 68–78, 1951, doi: 10.1080/01621459.1951.10500769.",
-    "yurdakul20": "B. Yurdakul and J. Naranjo, \"Statistical properties of the population stability index,\" *J. Risk Model Validation*, 2020, doi: 10.21314/JRMV.2020.227.",
+    "yurdakul20": "B. Yurdakul and J. Naranjo, \"Statistical properties of the population stability index,\" *J. Risk Model Validation*, vol. 14, no. 4, 2020, doi: 10.21314/JRMV.2020.227.",
     "bh95": "Y. Benjamini and Y. Hochberg, \"Controlling the false discovery rate: A practical and powerful approach to multiple testing,\" *J. Roy. Statist. Soc. Ser. B*, vol. 57, no. 1, pp. 289–300, 1995, doi: 10.1111/j.2517-6161.1995.tb02031.x.",
     "rabanser19": "S. Rabanser, S. Günnemann, and Z. C. Lipton, \"Failing loudly: An empirical study of methods for detecting dataset shift,\" arXiv:1810.11953, 2019.",
     "leminen12": "S. Leminen, M. Westerlund, and A.-G. Nyström, \"Living labs as open-innovation networks,\" *Technol. Innov. Manage. Rev.*, vol. 2, no. 9, pp. 6–11, 2012, doi: 10.22215/timreview/602.",
@@ -419,7 +422,8 @@ h1("Introduction")
 p("Every October and November, farmers in Indian and Pakistani Punjab burn rice stubble to clear fields for wheat. "
   "The smoke joins city emissions under cold, still winter air. Fine-particle levels in Lahore, Faisalabad and the Indian Punjab cities then rise far above the "
   f"WHO 24-hour guideline of 15 µg/m³ {cite('who21')}. "
-  f"Governments respond with school closures, traffic limits and kiln bans {cite('epd', 'dawn24')}. These measures need a warning, and the warning must be right.")
+  f"A Punjab Smog Commission has published action plans for smog episodes {cite('epd')}. "
+  f"Governments respond with school closures, traffic limits and action against brick kilns {cite('dawn24', 'dawn24b')}. These measures need a warning, and the warning must be right.")
 p("Two features shape the problem. First, smoke crosses the border, so a city's air depends on fires it does not control. "
   "Second, an alert has two errors with unequal costs. A missed spike leaves children, the elderly and outdoor workers exposed. "
   "A false alarm closes schools and stops daily-wage work for nothing. Both costs fall on people, and they may fall unevenly across places. "
@@ -448,7 +452,8 @@ p("**Contributions.** (i) An audited, automated city-day dataset for 11 cross-bo
 h1("Data Curation and Master Dataset Inventory")
 h2("Sources")
 p("The study covers 11 cities: Lahore, Faisalabad, Multan, Rawalpindi, Sialkot, Rahim Yar Khan and Islamabad in Pakistan, and Amritsar, Ferozepur, Ludhiana and Jalandhar in India. "
-  f"Air quality comes from the CAMS model {cite('inness19')} through the Open-Meteo API {cite('zipp23')}, which also supplies the weather. "
+  f"Air quality comes from the CAMS global atmospheric composition forecasts {cite('cams21')} on a 0.4° grid, through the Open-Meteo API {cite('zipp23')}. "
+  "These are forecast-based estimates, not a reanalysis. Open-Meteo also supplies the weather. "
   f"Fire detections come from the VIIRS 375 m product {cite('schroeder14')} through NASA FIRMS {cite('firms')}. "
   f"Air quality and weather are gridded model estimates, not monitor readings. {next_table()} lists the streams for both waves.")
 lud = qa
@@ -563,7 +568,8 @@ figure("figures/fig_m05_paper_7_cost_curve.png", "Validation cost per 1,000 city
 h1("Algorithmic Bias, Fairness and Ethics Audit")
 h2("Sensitive attributes and metrics")
 p("Our units are places, so the sensitive attribute is **geography**: country (Pakistan, India) and a city-size tier from census population, a socio-economic proxy. "
-  f"Tier 1 metros have ≥ 3 million people (Lahore, Faisalabad, Rawalpindi), Tier 2 1–3 million (Multan, Ludhiana, Amritsar, Islamabad) and Tier 3 < 1 million (Jalandhar, Sialkot, Rahim Yar Khan, Ferozepur) {cite('pbs25')}. "
+  f"Tier 1 metros have ≥ 3 million people (Lahore, Faisalabad, Rawalpindi), Tier 2 1–3 million (Multan, Ludhiana, Amritsar, Islamabad) and Tier 3 < 1 million (Jalandhar, Sialkot, Rahim Yar Khan, Ferozepur). "
+  f"Pakistani populations come from the 2023 census {cite('pbs25', 'citypop_pk')} and Indian populations from the 2011 census {cite('citypop_in')}. "
   "Small cities have fewer monitors and less administrative capacity. "
   f"An alert is the positive prediction. We compute the disparate impact ratio (DIR) with the 80% rule read two-sided (0.8–1.25) {cite('feldman15')}, "
   f"equal opportunity (ΔTPR), predictive equality (ΔFPR) and equalized odds {cite('hardt16')}. "
@@ -591,8 +597,9 @@ h1("Data Expansion, Drift and Model Re-training")
 h2("Design")
 p(f"Dataset shift can affect the inputs (covariate shift), the label frequency (prior shift) or the relation between them (concept drift) {cite('morenotorres12', 'gama14')}. "
   f"We compare the initial wave with 2024 using two-sample Kolmogorov–Smirnov tests {cite('massey51')} for continuous features, χ² tests for categorical ones "
-  f"and the Population Stability Index (PSI) {cite('yurdakul20')} with 10 reference-decile bins. "
-  f"P-values get the Benjamini–Hochberg correction {cite('bh95')}. PSI bands: < 0.10 stable, 0.10–0.25 moderate, ≥ 0.25 major. "
+  "and the Population Stability Index (PSI) with 10 reference-decile bins. "
+  f"P-values get the Benjamini–Hochberg correction {cite('bh95')}. PSI bands follow an industry rule of thumb: < 0.10 stable, 0.10–0.25 moderate, ≥ 0.25 major. "
+  f"These cut-offs lack academic support, and PSI should be read with the sample sizes and bin count {cite('yurdakul20')}. "
   "The initial wave holds two Aug–Dec seasons but one Jan–Jul, so we also compare Sep–Dec only (season-matched). "
   f"A domain classifier tests the joint shift {cite('rabanser19')}. "
   "The concept test is a pooled logit with 2024 × predictor interactions on rain-free Sep–Feb days, with city fixed effects.")
@@ -745,7 +752,7 @@ bullets([f"Issue a next-day, city-level advisory from today's index margin and t
 # VIII. Limitations and conclusion
 # =====================================================================
 h1("Limitations and Conclusion")
-p("CAMS model estimates on a coarse grid stand in for monitors, and Islamabad and Rawalpindi share one series. The models use observed, not forecast, weather. "
+p("CAMS forecast-based estimates on a coarse grid stand in for monitors, and Islamabad and Rawalpindi share one series. The models use observed, not forecast, weather. "
   "The tiers rest on population only, with a 2011 census for India. Each test season has about 18 weeks, so the CIs are wide. "
   "The proposal's 1 km WorldPop exposure map was reduced to census population per city. "
   "Our next-day alert does not replace transport models that attribute smog to its sources.")

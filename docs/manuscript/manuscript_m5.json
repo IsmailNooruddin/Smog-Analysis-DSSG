@@ -33,7 +33,7 @@
   },
   {
    "t": "p",
-   "text": "Every October and November, farmers in Indian and Pakistani Punjab burn rice stubble to clear fields for wheat. The smoke joins city emissions under cold, still winter air. Fine-particle levels in Lahore, Faisalabad and the Indian Punjab cities then rise far above the WHO 24-hour guideline of 15 µg/m³ [1]. Governments respond with school closures, traffic limits and kiln bans [2], [3]. These measures need a warning, and the warning must be right."
+   "text": "Every October and November, farmers in Indian and Pakistani Punjab burn rice stubble to clear fields for wheat. The smoke joins city emissions under cold, still winter air. Fine-particle levels in Lahore, Faisalabad and the Indian Punjab cities then rise far above the WHO 24-hour guideline of 15 µg/m³ [1]. A Punjab Smog Commission has published action plans for smog episodes [2]. Governments respond with school closures, traffic limits and action against brick kilns [3], [4]. These measures need a warning, and the warning must be right."
   },
   {
    "t": "p",
@@ -45,7 +45,7 @@
   },
   {
    "t": "p",
-   "text": "Satellite and transport-model studies link post-monsoon residue fires to winter smog downwind [4], [5], [6]. Machine-learning models of air quality are common [7], but they rarely test whether fire counts add next-day skill beyond today's air quality, whether the alert treats places fairly, or whether it survives a new year of data."
+   "text": "Satellite and transport-model studies link post-monsoon residue fires to winter smog downwind [5], [6], [7]. Machine-learning models of air quality are common [8], but they rarely test whether fire counts add next-day skill beyond today's air quality, whether the alert treats places fairly, or whether it survives a new year of data."
   },
   {
    "t": "p",
@@ -78,7 +78,7 @@
   },
   {
    "t": "p",
-   "text": "The study covers 11 cities: Lahore, Faisalabad, Multan, Rawalpindi, Sialkot, Rahim Yar Khan and Islamabad in Pakistan, and Amritsar, Ferozepur, Ludhiana and Jalandhar in India. Air quality comes from the CAMS model [8] through the Open-Meteo API [9], which also supplies the weather. Fire detections come from the VIIRS 375 m product [10] through NASA FIRMS [11]. Air quality and weather are gridded model estimates, not monitor readings. Table I lists the streams for both waves."
+   "text": "The study covers 11 cities: Lahore, Faisalabad, Multan, Rawalpindi, Sialkot, Rahim Yar Khan and Islamabad in Pakistan, and Amritsar, Ferozepur, Ludhiana and Jalandhar in India. Air quality comes from the CAMS global atmospheric composition forecasts [9] on a 0.4° grid, through the Open-Meteo API [10]. These are forecast-based estimates, not a reanalysis. Open-Meteo also supplies the weather. Fire detections come from the VIIRS 375 m product [11] through NASA FIRMS [12]. Air quality and weather are gridded model estimates, not monitor readings. Table I lists the streams for both waves."
   },
   {
    "t": "table",
@@ -227,7 +227,7 @@
   },
   {
    "t": "p",
-   "text": "The outer split is chronological: training 6 August 2022–31 August 2023 (4,246 city-days, 204 spikes), validation 4 September–30 December 2023 (1,298, 89). Inside training we use purged, repeated StratifiedGroupKFold (5 folds × 5 repeats). The group is the calendar week shared by all cities. The purge drops fit rows whose target day is held out, and an embargo drops rows whose index lags contain a held-out day. On the same rows, a random stratified split scores LR at PR-AUC 0.730 against 0.651 for our design, so random splits overstate skill [12]. We rank models by PR-AUC, which suits rare events [13]."
+   "text": "The outer split is chronological: training 6 August 2022–31 August 2023 (4,246 city-days, 204 spikes), validation 4 September–30 December 2023 (1,298, 89). Inside training we use purged, repeated StratifiedGroupKFold (5 folds × 5 repeats). The group is the calendar week shared by all cities. The purge drops fit rows whose target day is held out, and an embargo drops rows whose index lags contain a held-out day. On the same rows, a random stratified split scores LR at PR-AUC 0.730 against 0.651 for our design, so random splits overstate skill [13]. We rank models by PR-AUC, which suits rare events [14]."
   },
   {
    "t": "h2",
@@ -235,7 +235,7 @@
   },
   {
    "t": "p",
-   "text": "Persistence (\"tomorrow repeats today\") is the benchmark. LR and a decision tree (DT) are the baselines, tuned by grid search. A random forest (RF) [14] and histogram gradient boosting (HGB) [15], [16] are the advanced models, tuned by random search with 60 draws [17]. All searches used the same 25 folds and scikit-learn pipelines [18]. The regressions used statsmodels [19]. HGB early stopping was off, because its random hold-out leaks neighbouring days. The final-model rule was fixed in advance: the highest CV PR-AUC among the full-feature models, with ties within 0.005 going to the simpler model."
+   "text": "Persistence (\"tomorrow repeats today\") is the benchmark. LR and a decision tree (DT) are the baselines, tuned by grid search. A random forest (RF) [15] and histogram gradient boosting (HGB) [16], [17] are the advanced models, tuned by random search with 60 draws [18]. All searches used the same 25 folds and scikit-learn pipelines [19]. The regressions used statsmodels [20]. HGB early stopping was off, because its random hold-out leaks neighbouring days. The final-model rule was fixed in advance: the highest CV PR-AUC among the full-feature models, with ties within 0.005 going to the simpler model."
   },
   {
    "t": "table",
@@ -333,7 +333,7 @@
   },
   {
    "t": "p",
-   "text": "We weight a missed spike as five false alarms. This is a stated policy assumption, informed by the health burden of air pollution [20]. Each model's threshold minimises 5·FN + FP on its out-of-fold training predictions. At 5:1 LR costs 117.1 per 1,000 city-days, against 150.2 for persistence and 342.8 for never alerting (Fig. 1). LR is cheaper than persistence at 19 of 20 ratios, from 2:1 upwards."
+   "text": "We weight a missed spike as five false alarms. This is a stated policy assumption, informed by the health burden of air pollution [21]. Each model's threshold minimises 5·FN + FP on its out-of-fold training predictions. At 5:1 LR costs 117.1 per 1,000 city-days, against 150.2 for persistence and 342.8 for never alerting (Fig. 1). LR is cheaper than persistence at 19 of 20 ratios, from 2:1 upwards."
   },
   {
    "t": "figure",
@@ -351,7 +351,7 @@
   },
   {
    "t": "p",
-   "text": "Our units are places, so the sensitive attribute is **geography**: country (Pakistan, India) and a city-size tier from census population, a socio-economic proxy. Tier 1 metros have ≥ 3 million people (Lahore, Faisalabad, Rawalpindi), Tier 2 1–3 million (Multan, Ludhiana, Amritsar, Islamabad) and Tier 3 < 1 million (Jalandhar, Sialkot, Rahim Yar Khan, Ferozepur) [21]. Small cities have fewer monitors and less administrative capacity. An alert is the positive prediction. We compute the disparate impact ratio (DIR) with the 80% rule read two-sided (0.8–1.25) [22], equal opportunity (ΔTPR), predictive equality (ΔFPR) and equalized odds [23]. With unequal base rates, these criteria cannot all hold at once [24], [25]."
+   "text": "Our units are places, so the sensitive attribute is **geography**: country (Pakistan, India) and a city-size tier from census population, a socio-economic proxy. Tier 1 metros have ≥ 3 million people (Lahore, Faisalabad, Rawalpindi), Tier 2 1–3 million (Multan, Ludhiana, Amritsar, Islamabad) and Tier 3 < 1 million (Jalandhar, Sialkot, Rahim Yar Khan, Ferozepur). Pakistani populations come from the 2023 census [22], [23] and Indian populations from the 2011 census [24]. Small cities have fewer monitors and less administrative capacity. An alert is the positive prediction. We compute the disparate impact ratio (DIR) with the 80% rule read two-sided (0.8–1.25) [25], equal opportunity (ΔTPR), predictive equality (ΔFPR) and equalized odds [26]. With unequal base rates, these criteria cannot all hold at once [27], [28]."
   },
   {
    "t": "h2",
@@ -367,7 +367,7 @@
   },
   {
    "t": "p",
-   "text": "Reweighing [26] barely changes the LR alerts, because each city's own threshold equalises the training base rates by design. Per-tier 5:1 thresholds, chosen on out-of-fold predictions, cut the small-city false-alarm rate from 10.5% to 8.1%. They lower the cost from 117.1 to 113.3 per 1,000 city-days, with recall 0.865 → 0.854. Equalized-odds thresholds at ε = 0.05 give the same validation result. On training data, tightening ε trades cost for fairness along a Pareto frontier (Fig. 2). The frontier is flat down to an equalized-odds gap of about 0.02 and then turns steeply up."
+   "text": "Reweighing [29] barely changes the LR alerts, because each city's own threshold equalises the training base rates by design. Per-tier 5:1 thresholds, chosen on out-of-fold predictions, cut the small-city false-alarm rate from 10.5% to 8.1%. They lower the cost from 117.1 to 113.3 per 1,000 city-days, with recall 0.865 → 0.854. Equalized-odds thresholds at ε = 0.05 give the same validation result. On training data, tightening ε trades cost for fairness along a Pareto frontier (Fig. 2). The frontier is flat down to an equalized-odds gap of about 0.02 and then turns steeply up."
   },
   {
    "t": "figure",
@@ -385,7 +385,7 @@
   },
   {
    "t": "p",
-   "text": "Dataset shift can affect the inputs (covariate shift), the label frequency (prior shift) or the relation between them (concept drift) [27], [28]. We compare the initial wave with 2024 using two-sample Kolmogorov–Smirnov tests [29] for continuous features, χ² tests for categorical ones and the Population Stability Index (PSI) [30] with 10 reference-decile bins. P-values get the Benjamini–Hochberg correction [31]. PSI bands: < 0.10 stable, 0.10–0.25 moderate, ≥ 0.25 major. The initial wave holds two Aug–Dec seasons but one Jan–Jul, so we also compare Sep–Dec only (season-matched). A domain classifier tests the joint shift [32]. The concept test is a pooled logit with 2024 × predictor interactions on rain-free Sep–Feb days, with city fixed effects."
+   "text": "Dataset shift can affect the inputs (covariate shift), the label frequency (prior shift) or the relation between them (concept drift) [30], [31]. We compare the initial wave with 2024 using two-sample Kolmogorov–Smirnov tests [32] for continuous features, χ² tests for categorical ones and the Population Stability Index (PSI) with 10 reference-decile bins. P-values get the Benjamini–Hochberg correction [33]. PSI bands follow an industry rule of thumb: < 0.10 stable, 0.10–0.25 moderate, ≥ 0.25 major. These cut-offs lack academic support, and PSI should be read with the sample sizes and bin count [34]. The initial wave holds two Aug–Dec seasons but one Jan–Jul, so we also compare Sep–Dec only (season-matched). A domain classifier tests the joint shift [35]. The concept test is a pooled logit with 2024 × predictor interactions on rain-free Sep–Feb days, with city fixed effects."
   },
   {
    "t": "p",
@@ -1024,7 +1024,7 @@
   },
   {
    "t": "p",
-   "text": "A living lab tests an innovation with its users in a real setting [33]. We propose a one-season pilot with the Environment Protection Department of Punjab in two cities per tier. The model would issue an advisory each evening, and officials would record their own decision next to it. The 2024 test adds four failure modes and safeguards:"
+   "text": "A living lab tests an innovation with its users in a real setting [36]. We propose a one-season pilot with the Environment Protection Department of Punjab in two cities per tier. The model would issue an advisory each evening, and officials would record their own decision next to it. The 2024 test adds four failure modes and safeguards:"
   },
   {
    "t": "bullets",
@@ -1049,7 +1049,7 @@
     "Issue a next-day, city-level advisory from today's index margin and temperature. It stayed cheaper than persistence on 2024.",
     "Re-calibrate and re-audit before every winter. Re-training on more years did not raise skill but keeps the thresholds current.",
     "Use rain as an all-clear signal and treat fire control as source reduction, not a forecast input.",
-    "Share one alert method across the border. Error rates are similar in both countries, and India's GRAP already acts on daily levels [34]."
+    "Share one alert method across the border. Error rates are similar in both countries, and India's GRAP already acts on daily levels [37]."
    ]
   },
   {
@@ -1058,7 +1058,7 @@
   },
   {
    "t": "p",
-   "text": "CAMS model estimates on a coarse grid stand in for monitors, and Islamabad and Rawalpindi share one series. The models use observed, not forecast, weather. The tiers rest on population only, with a 2011 census for India. Each test season has about 18 weeks, so the CIs are wide. The proposal's 1 km WorldPop exposure map was reduced to census population per city. Our next-day alert does not replace transport models that attribute smog to its sources."
+   "text": "CAMS forecast-based estimates on a coarse grid stand in for monitors, and Islamabad and Rawalpindi share one series. The models use observed, not forecast, weather. The tiers rest on population only, with a 2011 census for India. Each test season has about 18 weeks, so the CIs are wide. The proposal's 1 km WorldPop exposure map was reduced to census population per city. Our next-day alert does not replace transport models that attribute smog to its sources."
   },
   {
    "t": "p",
@@ -1074,11 +1074,12 @@
     "World Health Organization, *WHO Global Air Quality Guidelines: Particulate Matter (PM2.5 and PM10), Ozone, Nitrogen Dioxide, Sulfur Dioxide and Carbon Monoxide*. Geneva, Switzerland: WHO, 2021.",
     "Environment Protection Department, Government of the Punjab, \"Smog Commission reports.\" [Online]. Available: https://epd.punjab.gov.pk/smog_commission_reports",
     "A. Waqar and I. Gabol, \"Punjab govt orders closure of all schools as province tackles hazardous air quality,\" *Dawn*, Nov. 12, 2024. [Online]. Available: https://www.dawn.com/news/1871888",
+    "Z. Tahir, \"Stricter lockdown in big cities as Punjab declares smog emergency,\" *Dawn*, Nov. 16, 2024. [Online]. Available: https://www.dawn.com/news/1872733",
     "D. H. Cusworth *et al.*, \"Quantifying the influence of agricultural fires in northwest India on urban air pollution in Delhi, India,\" *Environ. Res. Lett.*, vol. 13, no. 4, Art. no. 044018, 2018, doi: 10.1088/1748-9326/aab303.",
     "H. Jethva, O. Torres, R. D. Field, A. Lyapustin, R. Gautam, and V. Kayetha, \"Connecting crop productivity, residue fires, and air quality over northern India,\" *Sci. Rep.*, vol. 9, Art. no. 16594, 2019, doi: 10.1038/s41598-019-52799-x.",
     "S. Tariq, Z. ul-Haq, and M. Ali, \"Analysis of optical and physical properties of aerosols during crop residue burning event of October 2010 over Lahore, Pakistan,\" *Atmos. Pollut. Res.*, vol. 6, no. 6, pp. 969–978, 2015, doi: 10.1016/j.apr.2015.05.002.",
     "Y. Rybarczyk and R. Zalakeviciute, \"Machine learning approaches for outdoor air quality modelling: A systematic review,\" *Appl. Sci.*, vol. 8, no. 12, Art. no. 2570, 2018, doi: 10.3390/app8122570.",
-    "A. Inness *et al.*, \"The CAMS reanalysis of atmospheric composition,\" *Atmos. Chem. Phys.*, vol. 19, no. 6, pp. 3515–3556, 2019, doi: 10.5194/acp-19-3515-2019.",
+    "Copernicus Atmosphere Monitoring Service, \"CAMS global atmospheric composition forecasts,\" Atmosphere Data Store, ECMWF, 2021, doi: 10.24381/04a0b097.",
     "P. Zippenfenig, \"Open-Meteo.com Weather API,\" Zenodo, 2023, doi: 10.5281/zenodo.7970649.",
     "W. Schroeder, P. Oliva, L. Giglio, and I. A. Csiszar, \"The New VIIRS 375 m active fire detection data product: Algorithm description and initial assessment,\" *Remote Sens. Environ.*, vol. 143, pp. 85–96, 2014, doi: 10.1016/j.rse.2013.12.008.",
     "NASA, \"Fire Information for Resource Management System (FIRMS): VIIRS 375 m active fire product,\" 2024. [Online]. Available: https://firms.modaps.eosdis.nasa.gov",
@@ -1092,6 +1093,8 @@
     "S. Seabold and J. Perktold, \"Statsmodels: Econometric and statistical modeling with Python,\" in *Proc. 9th Python Sci. Conf.*, 2010, pp. 92–96, doi: 10.25080/Majora-92bf1922-011.",
     "A. Pandey *et al.*, \"Health and economic impact of air pollution in the states of India: The Global Burden of Disease Study 2019,\" *Lancet Planet. Health*, vol. 5, no. 1, pp. e25–e38, 2021, doi: 10.1016/S2542-5196(20)30298-9.",
     "Pakistan Bureau of Statistics, \"7th Population and Housing Census 2023: National census report,\" 2025. [Online]. Available: https://www.pbs.gov.pk/wp-content/uploads/2020/07/National-Census-Report-2023.pdf",
+    "T. Brinkhoff, \"City Population: Pakistan, provinces and major cities.\" Accessed: Nov. 11, 2026. [Online]. Available: https://www.citypopulation.de/en/pakistan/cities/",
+    "T. Brinkhoff, \"City Population: Punjab, India\" (Census of India 2011 figures). Accessed: Nov. 11, 2026. [Online]. Available: https://www.citypopulation.de/en/india/punjab/",
     "M. Feldman, S. A. Friedler, J. Moeller, C. Scheidegger, and S. Venkatasubramanian, \"Certifying and removing disparate impact,\" in *Proc. 21st ACM SIGKDD Int. Conf. Knowl. Discov. Data Min.*, 2015, pp. 259–268, doi: 10.1145/2783258.2783311.",
     "M. Hardt, E. Price, and N. Srebro, \"Equality of opportunity in supervised learning,\" in *Adv. Neural Inf. Process. Syst. 29*, 2016.",
     "A. Chouldechova, \"Fair prediction with disparate impact: A study of bias in recidivism prediction instruments,\" *Big Data*, vol. 5, no. 2, pp. 153–163, 2017, doi: 10.1089/big.2016.0047.",
@@ -1100,8 +1103,8 @@
     "J. G. Moreno-Torres, T. Raeder, R. Alaiz-Rodríguez, N. V. Chawla, and F. Herrera, \"A unifying view on dataset shift in classification,\" *Pattern Recognit.*, vol. 45, no. 1, pp. 521–530, 2012, doi: 10.1016/j.patcog.2011.06.019.",
     "J. Gama, I. Žliobaitė, A. Bifet, M. Pechenizkiy, and A. Bouchachia, \"A survey on concept drift adaptation,\" *ACM Comput. Surv.*, vol. 46, no. 4, pp. 1–37, 2014, doi: 10.1145/2523813.",
     "F. J. Massey, \"The Kolmogorov-Smirnov test for goodness of fit,\" *J. Amer. Statist. Assoc.*, vol. 46, no. 253, pp. 68–78, 1951, doi: 10.1080/01621459.1951.10500769.",
-    "B. Yurdakul and J. Naranjo, \"Statistical properties of the population stability index,\" *J. Risk Model Validation*, 2020, doi: 10.21314/JRMV.2020.227.",
     "Y. Benjamini and Y. Hochberg, \"Controlling the false discovery rate: A practical and powerful approach to multiple testing,\" *J. Roy. Statist. Soc. Ser. B*, vol. 57, no. 1, pp. 289–300, 1995, doi: 10.1111/j.2517-6161.1995.tb02031.x.",
+    "B. Yurdakul and J. Naranjo, \"Statistical properties of the population stability index,\" *J. Risk Model Validation*, vol. 14, no. 4, 2020, doi: 10.21314/JRMV.2020.227.",
     "S. Rabanser, S. Günnemann, and Z. C. Lipton, \"Failing loudly: An empirical study of methods for detecting dataset shift,\" arXiv:1810.11953, 2019.",
     "S. Leminen, M. Westerlund, and A.-G. Nyström, \"Living labs as open-innovation networks,\" *Technol. Innov. Manage. Rev.*, vol. 2, no. 9, pp. 6–11, 2012, doi: 10.22215/timreview/602.",
     "Tribune News Service, \"GRAP rules revised: Nod to hybrid learning till Class V in severe AQI,\" *The Tribune*, Dec. 15, 2024. [Online]. Available: https://www.tribuneindia.com/news/delhi/grap-rules-revised-nod-to-hybrid-learning-till-class-v-in-severe-aqi/"
